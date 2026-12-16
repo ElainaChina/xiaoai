@@ -235,7 +235,7 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
                 val selected = p.id == activePack?.id
                 SettingsRow(
                     p.name,
-                    subtitle = (p.attribution().ifBlank { I18n.s(R.string.pet_no_author) } + " · " + I18n.s(R.string.pet_frame_count, p.states.values.sumOf { it.size })),
+                    subtitle = (p.attribution().ifBlank { I18n.s(R.string.pet_no_author) } + " · " + I18n.s(R.string.pet_frame_count, p.allFrames().size)),
                     onClick = {
                         pets.activeId = p.id; activePack = p
                         if (FloatingService.running.value) FloatingService.restart(ctx)

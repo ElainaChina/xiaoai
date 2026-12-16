@@ -31,7 +31,7 @@ object InstallPetTool : AgentTool {
                 store.activeId = p.id
                 store.setEnabled(true)
                 PetInstall.onInstalled?.invoke()
-                ToolResult(true, I18n.s(R.string.pet_tool_ok, p.name, p.states.values.sumOf { it.size }), I18n.s(R.string.pet_tool_done, p.name))
+                ToolResult(true, I18n.s(R.string.pet_tool_ok, p.name, p.allFrames().size), I18n.s(R.string.pet_tool_done, p.name))
             },
             onFailure = { e -> ToolResult(false, "Error: ${e.message}", (e.message ?: "安装失败").take(40)) },
         )
