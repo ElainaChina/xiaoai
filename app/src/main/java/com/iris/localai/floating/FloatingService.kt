@@ -242,7 +242,32 @@ class FloatingService : Service() {
         if (!canDraw(this)) { stopSelf(); return }
         showBubble()
         if (bubble == null) { stopSelf(); return }
+        watchEngine()
         _running.value = true
+    }
+
+    /**
+     * 1.0.2-xiaoai：桌宠当状态灯用——小艾在生成时播「思考」，答完播一次「开心」再回待机。
+     * 不做主动说话，也不做养成（照 DSH Go 宠物文档的反例清单砍掉）。
+     */
+    private fun watchEngine() {
+        scope.launch {
+            var wasBusy = container.engine.busy.value != null
+            container.engine.busy.collect { r ->
+                val p = bubble as? com.iris.localai.pet.PetView ?: return@collect
+                val busy = r != null
+                when {
+                    busy -> p.setState(com.iris.localai.pet.PetState.BUSY)
+                    wasBusy -> p.setState(com.iris.localai.pet.PetState.DONE)
+                }
+                wasBusy = busy
+            }
+        }
+    }
+
+    /** 出错时桌宠切一下表情（由面板里的 AI 调用失败时喊一声）。 */
+    private fun petError() {
+        (bubble as? com.iris.localai.pet.PetView)?.setState(com.iris.localai.pet.PetState.ERROR)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -253,6 +278,7 @@ class FloatingService : Service() {
     }
 
     override fun onDestroy() {
+        (bubble as? com.iris.localai.pet.PetView)?.release()
         work?.cancel()
         scope.cancel()
         peekJob?.cancel(); slide?.cancel()
@@ -280,14 +306,26 @@ class FloatingService : Service() {
 
     private fun dp(v: Float): Int = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics).toInt()
 
+    /** 桌宠在屏幕上的高度（dp）：桌宠页调过的值优先，否则用宠物包自带的。 */
+    private fun petSizeDp(pack: com.iris.localai.pet.PetPack): Float =
+        container.pets.sizeDp.takeIf { it > 0 }?.toFloat() ?: pack.sizeDp.toFloat()
+
     private fun overlayType() = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
 
     // ---------------------------------------------------------------- bubble
 
     @SuppressLint("ClickableViewAccessibility")
     private fun showBubble() {
-        val size = dp(container.settings.current.floatSize.coerceIn(36, 72).toFloat())
-        val v = ImageView(this).apply {
+        // 1.0.2-xiaoai：桌宠 = 悬浮球的形象（同一个窗口、同一套拖动/贴边/点开菜单，不并排摆两个东西）。
+        val petPack = if (container.pets.enabled) container.pets.active() else null
+        val size = if (petPack != null) dp(petSizeDp(petPack)) else dp(container.settings.current.floatSize.coerceIn(36, 72).toFloat())
+        val v: View = if (petPack != null) {
+            com.iris.localai.pet.PetView(this, container.pets).apply {
+                bind(petPack, size)
+                alpha = 0f; scaleX = 0.4f; scaleY = 0.4f
+                contentDescription = petPack.name
+            }
+        } else ImageView(this).apply {
             setImageResource(R.drawable.ic_iris_mark)
             setColorFilter(android.graphics.Color.WHITE)
             val pad = size / 4; setPadding(pad, pad, pad, pad)
@@ -314,6 +352,7 @@ class FloatingService : Service() {
                         bubbleLp.x = FloatingLogic.edgeX(dockedLeft, size, w, dp(8f), peek = false); runCatching { wm.updateViewLayout(v, bubbleLp) }
                     }
                     v.animate().alpha(0.95f).scaleX(0.9f).scaleY(0.9f).setDuration(120).start()
+                    (v as? com.iris.localai.pet.PetView)?.start()
                     downX = e.rawX; downY = e.rawY; startX = bubbleLp.x; startY = bubbleLp.y; moved = false; true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -355,8 +394,10 @@ class FloatingService : Service() {
         // Beta3：设置里改小球大小，马上生效
         scope.launch {
             container.settings.settings.collect { st ->
-                val px = dp(st.floatSize.coerceIn(36, 72).toFloat())
                 val b = bubble ?: return@collect
+                // 桌宠形态下大小由宠物包 / 桌宠设置决定，这里只管小球
+                if (b is com.iris.localai.pet.PetView) return@collect
+                val px = dp(st.floatSize.coerceIn(36, 72).toFloat())
                 // 3.5.1 第 4 包：换配色 / 深浅色时小球底色跟着换
                 (b.background as? GradientDrawable)?.setColor(bubbleFill())
                 if (bubbleLp.width != px) {
@@ -396,6 +437,8 @@ class FloatingService : Service() {
             val size = bubbleLp.width
             slideTo(FloatingLogic.edgeX(dockedLeft, size, resources.displayMetrics.widthPixels, dp(8f), peek = true), 380L)
             bubble?.animate()?.alpha(0.6f)?.setDuration(380)?.start()
+            // 贴边半隐时桌宠不画帧（省电），手指按下去再继续
+            (bubble as? com.iris.localai.pet.PetView)?.stop()
         }
     }
 
@@ -990,5 +1033,14 @@ class FloatingService : Service() {
 
         fun start(ctx: Context) { if (canDraw(ctx)) ctx.startForegroundService(Intent(ctx, FloatingService::class.java)) }
         fun stop(ctx: Context) { ctx.stopService(Intent(ctx, FloatingService::class.java)) }
+
+        /** 换了形象 / 改了大小：重启服务让窗口按新的宠物包重建（几百毫秒，不闪屏）。 */
+        fun restart(ctx: Context) {
+            stop(ctx)
+            if (!canDraw(ctx)) return
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                if (!running.value) start(ctx)
+            }, 320)
+        }
     }
 }

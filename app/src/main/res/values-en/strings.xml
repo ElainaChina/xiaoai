@@ -2184,7 +2184,7 @@
     <string name="v30_w_chat">New chat</string>
     <string name="v30_w_voice">Voice</string>
     <string name="v30_w_image">Image</string>
-    <string name="v30_floating">Floating bubble</string>
+    <string name="v30_floating">Desk pet</string>
     <string name="v30_fl_hint">Type or paste text</string>
     <string name="v30_fl_copy">Copy</string>
     <string name="v30_fl_close">Close</string>
@@ -2213,7 +2213,7 @@
     <string name="v30_island">In-app island</string>
     <string name="v30_quips">Idle chatter</string>
     <string name="v30_copy_sd_log">Copy image log</string>
-    <string name="v30_tb_float_sub2">Translate, read screen, ask AI</string>
+    <string name="v30_tb_float_sub2">Hangs out, and translates / reads the screen / asks AI</string>
     <string name="v30_fl_notif2">Tap the bubble to translate, read the screen or ask AI</string>
     <string name="v30_tb_tts_sub">Type text and hear it</string>
     <string name="v30_tb_stt_sub">Hold to talk, get text</string>
@@ -2227,7 +2227,7 @@
     <string name="v31_is_saved">Saved on device</string>
     <string name="v31_is_gen">Generating</string>
     <string name="v31_fl_tr_screen">Screen translate</string>
-    <string name="v31_fl_set_on">Floating button</string>
+    <string name="v31_fl_set_on">Show the pet</string>
     <string name="v31_fl_set_peek">Tuck into edge when idle</string>
     <string name="v31_fl_set_size">Button size</string>
     <string name="v31_fl_set_menu">Menu</string>
@@ -2774,4 +2774,23 @@
     <string name="plg_mcp">Remote MCP servers</string>
     <string name="plg_mcp_sub">For people who can write code: hook up a real MCP server</string>
     <string name="plg_tb_sub">Add abilities to the agent</string>
+    <string name="pet_use">Use the pet look</string>
+    <string name="pet_use_sub">Swap the bubble for an animated pet; tapping still translates / reads the screen / asks AI</string>
+    <string name="pet_look">Looks</string>
+    <string name="pet_no_author">Source unknown</string>
+    <string name="pet_frame_count">%1$d frames</string>
+    <string name="pet_import">Import a pet pack</string>
+    <string name="pet_import_sub">A zip: pack.json + numbered PNG / WebP frames</string>
+    <string name="pet_credit">Built-in 鲸鱼娘: design @上善无形 · maid outfit @ZipZipPipe (fan art), personal use only. Import your own pack below to change the look.</string>
+    <string name="pet_size">Size</string>
+    <string name="pet_current">Current</string>
+    <string name="pet_tool_ok">New desk pet installed: %1$s (%2$d frames)</string>
+    <string name="pet_tool_done">Desk pet: %1$s</string>
+    <string name="pet_ai_section">Let AI make a pet</string>
+    <string name="pet_ai_make">Copy a line, send it in chat</string>
+    <string name="pet_ai_make_sub">Give the agent an image or a description; it builds the pack and installs it</string>
+    <string name="pet_ai_prompt">Make me a desk pet. </string>
+    <string name="pet_ai_copied">Copied — paste it in the chat</string>
+    <string name="pet_ai_note">The agent follows the built-in make-pet skill: writes pack.json, prepares frames, calls install_pet. Delete it below to go back to 鲸鱼娘.</string>
+    <string name="pet_more">More</string>
 </resources>

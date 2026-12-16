@@ -74,6 +74,20 @@ class AppContainer(app: Application) {
     init { models.remoteFind = { remote.find(it) } }
     /** 智能体 settings, the app-private workspace (filesDir/workspace) and its undo history. */
     val agent = AgentContainer(app)
+    /** 1.0.2-xiaoai：桌宠（形象包、开关、当前形象）。和悬浮球是同一个窗口，只是换了皮。 */
+    val pets = com.iris.localai.pet.PetStore(app)
+
+    init {
+        com.iris.localai.pet.PetInstall.store = pets
+        com.iris.localai.pet.PetInstall.onInstalled = {
+            // 装完新形象：开着就重建窗口，关着就顺手打开
+            runCatching {
+                pets.setEnabled(true)
+                if (com.iris.localai.floating.FloatingService.running.value) com.iris.localai.floating.FloatingService.restart(app)
+                else if (com.iris.localai.floating.FloatingService.canDraw(app)) com.iris.localai.floating.FloatingService.start(app)
+            }
+        }
+    }
     /** model downloads and imports follow the storage location (Download/小艾 when 工作区位置 is 下载). */
     init {
         ModelStorage.storageRoot = { agent.appRoot }

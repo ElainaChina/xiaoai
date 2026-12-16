@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "shenshen",
+  "name": "鲸鱼娘",
+  "version": "1.0.0",
+  "author": "原案 @上善无形 · 女仆装 @ZipZipPipe（社区二创，非官方）",
+  "license": "CC BY-NC-SA 4.0",
+  "homepage": "https://github.com/PC2005-cloud/dsh-pet",
+  "fps": 8,
+  "size": 112,
+  "states": {
+    "idle": ["idle_0.webp", "idle_1.webp", "idle_2.webp", "idle_3.webp", "idle_4.webp", "idle_5.webp"],
+    "busy": ["busy_0.webp", "busy_1.webp", "busy_2.webp", "busy_3.webp", "busy_4.webp", "busy_5.webp"],
+    "done": ["done_0.webp", "done_1.webp", "done_2.webp", "done_3.webp", "done_4.webp", "done_5.webp"]
+  }
+}

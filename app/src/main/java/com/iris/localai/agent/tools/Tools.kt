@@ -532,7 +532,7 @@ object AgentTools {
      */
     val all: List<AgentTool> = listOf(
         ReadFileTool, WriteFileTool, SearchLocalTool, MemoryTool, PlanTool, WebSearchTool,
-        ScreenTool, SkillTool, GenerateImageTool, CalculatorTool, ActivateTool,
+        ScreenTool, SkillTool, GenerateImageTool, CalculatorTool, ActivateTool, InstallPetTool,
     )
 
     /** Older tools still recognised in saved chats and by name (no longer offered to the model). */
