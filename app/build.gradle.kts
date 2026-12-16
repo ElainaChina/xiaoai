@@ -146,6 +146,9 @@ android {
     androidResources {
         // Model/voice files are never compressed in assets.
         noCompress += listOf("onnx", "bin", "mp4")
+        // SoundPool.load(R.raw.x) goes through openRawResourceFd and throws on a
+        // compressed entry, so the four UI blips must stay stored.
+        noCompress += listOf("ogg", "wav", "mp3", "m4a")
     }
 
     testOptions {

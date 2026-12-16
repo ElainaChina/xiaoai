@@ -27,10 +27,10 @@ if grep -q '"resources.arsc"' scripts/shrink_apk.py 2>/dev/null &&
 else
   ok "shrink 脚本不会压 resources.arsc"
 fi
-if grep -q 'KEEP_STORED_EXT' scripts/shrink_apk.py && grep -q '"\.arsc"' scripts/shrink_apk.py; then
-  ok "KEEP_STORED_EXT 里含 .arsc"
+if grep -q 'was_stored' scripts/shrink_apk.py; then
+  ok "stored 条目一律不回压（arsc 因此天然保持 stored）"
 else
-  bad "KEEP_STORED_EXT 缺少 .arsc"
+  bad "shrink_apk.py 缺少 'stored 保持 stored' 规则，arsc 可能被压"
 fi
 
 echo "== 2. 片头视频 =="
@@ -66,9 +66,11 @@ else
 fi
 
 echo "== 3. noCompress 覆盖 =="
-for ext in mp4 onnx bin; do
+for ext in mp4 onnx bin ogg wav; do
   if grep -q "\"$ext\"" app/build.gradle.kts; then ok "$ext 在 noCompress 里"; else bad "$ext 不在 noCompress 里"; fi
 done
+# 这条曾让 1.0.2 在智能体模式闪退：stored→deflate 后 openRawResourceFd 抛 NotFoundException。
+if grep -q "原本 stored" scripts/shrink_apk.py; then ok "shrink_apk.py 有 stored 不回压的兜底断言"; else bad "shrink_apk.py 缺少 stored 兜底断言"; fi
 stray=$(find app/src/main -type f \( -name '*.mp4' -o -name '*.onnx' -o -name '*.tflite' \) \
         ! -path '*/raw/*' ! -path '*/assets/*' 2>/dev/null | head -5)
 [ -z "$stray" ] || warn "这些媒体/模型文件不在 raw/ 或 assets/ 下，确认加载方式：$stray"

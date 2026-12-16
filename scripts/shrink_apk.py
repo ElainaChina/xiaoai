@@ -9,9 +9,9 @@ Default job (no ``--replace-file``):
    ``resources.arsc`` (it has to be memory-mappable), so it is never touched.
 2. Every entry AGP already deflated is re-deflated with the chosen algorithm
    (``--algo zlib`` by default: fast; ``--algo zopfli``: ~0.3 MB more, 10-20× slower).
-3. Entries AGP deliberately leaves stored — ``.mp4`` (VideoView needs an fd),
-   ``.onnx`` / ``.tflite`` / ``.fb`` model weights (read through AssetManager
-   fd/mmap from native code), ``baseline.prof*`` — stay stored, byte for byte.
+3. Everything else AGP left stored — ``.mp4`` (MediaPlayer needs an fd), ``.ogg``
+   (SoundPool needs an fd), model weights, ``resources.arsc``, ``baseline.prof*``,
+   images — stays stored, byte for byte. See [FORCE_COMPRESS] for why.
 4. v1 signature files are dropped; the caller re-signs with apksigner.
 
 Hot-patch job (``--replace-file NEW``): swap one entry for new bytes and keep every
@@ -37,10 +37,16 @@ try:
 except Exception:  # optional dependency
     HAVE_ZOPFLI = False
 
-# AGP keeps these stored on purpose; never recompress them.
-KEEP_STORED_EXT = (".mp4", ".onnx", ".tflite", ".fb", ".lstm_model", ".prof", ".profm", ".arsc", ".ttf")
-# …except these, which we do want packed.
+# The ONE thing we repack: dex. AGP stores it uncompressed, and nothing ever opens it
+# as a file descriptor, so deflating it is free money (~6 MB).
 FORCE_COMPRESS = {"classes.dex", "classes2.dex", "classes3.dex"}
+# Everything else AGP chose to store stays stored, byte for byte. Compressing a stored
+# entry looks tempting (a stored zip entry is often a few % bigger) but breaks anything
+# that needs a real fd: SoundPool.load(R.raw.x) and MediaPlayer(android.resource://…)
+# both go through ResourcesImpl.openRawResourceFd, which throws
+# "This file can not be opened as a file descriptor; it is probably compressed"
+# for a deflated entry. That shipped as a crash on 1.0.2 (res/MV.ogg, 0x7f0d0002).
+# Measured cost of the old, looser rule: ~18 KB of a 42 MB APK — not worth the risk.
 MAX_ITER = 12  # zopfli iterations
 
 
@@ -143,22 +149,21 @@ def main(argv):
 
         if name == target:
             data = new_bytes
-            method = 8
-            payload = pack_cached(data, a.algo, a.cache_dir)
-            if name.lower().endswith(KEEP_STORED_EXT) and name not in FORCE_COMPRESS:
-                method, payload = 0, data
             crc = zlib.crc32(data) & 0xFFFFFFFF
-            if method == 8:
+            if zipfile.ZipFile(a.src).getinfo(name).compress_type == zipfile.ZIP_STORED and name not in FORCE_COMPRESS:
+                # Same rule for hot patches: a stored entry stays stored (SoundPool / MediaPlayer).
+                method, payload = 0, data
+            else:
+                method = 8
+                payload = pack_cached(data, a.algo, a.cache_dir)
                 assert zlib.decompress(payload, -15) == data, f"corrupt stream for {name}"
         else:
             data = zin.read(name)
-            # Only respect "stored" for entries AGP really stored; some .fb models are
-            # deflated upstream and must stay deflated (storing them inflates the APK).
+            # A stored entry stays stored unless it is one we deliberately repack (dex).
             keep_stored = (info.compress_type == zipfile.ZIP_STORED
-                           and name.lower().endswith(KEEP_STORED_EXT)
                            and name not in FORCE_COMPRESS)
             if keep_stored:
-                method, payload, crc = 0, data, zlib.crc32(data) & 0xFFFFFFFF
+                method, payload, crc = 0, data, info.CRC
             else:
                 packed = pack_cached(data, a.algo, a.cache_dir)
                 baseline = info.compress_size if info.compress_type == zipfile.ZIP_DEFLATED else len(data)
@@ -196,6 +201,17 @@ def main(argv):
         f.write(eocd)
 
     after = sum(i.compress_size for i in zipfile.ZipFile(a.dst).infolist())
+
+    # Hard guard for the 1.0.2 crash: an entry that arrived stored must still be stored,
+    # or openRawResourceFd() (SoundPool / MediaPlayer) throws at runtime.
+    out = zipfile.ZipFile(a.dst)
+    was_stored = {i.filename for i in zin.infolist() if i.compress_type == zipfile.ZIP_STORED}
+    broke = [i.filename for i in out.infolist()
+             if i.compress_type != zipfile.ZIP_STORED and i.filename in was_stored
+             and i.filename not in FORCE_COMPRESS]
+    if broke:
+        raise SystemExit("[shrink] FATAL: 原本 stored 的条目被压缩，运行时 openRawResourceFd 会崩: "
+                         + ", ".join(broke[:8]))
     if a.cache_dir:
         print(f"[shrink] cache: {STATS['hit']} hit / {STATS['miss']} miss")
     print(f"[shrink] algo={a.algo}  payload {before / 1048576:.2f} MB -> {after / 1048576:.2f} MB "

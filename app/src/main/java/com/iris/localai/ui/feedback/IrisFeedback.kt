@@ -150,6 +150,19 @@ class IrisFeedback internal constructor(private val view: View) {
         }
 
         @Synchronized fun play(ctx: Context, s: FeedbackSound) {
+            try {
+                playOrThrow(ctx, s)
+            } catch (t: Throwable) {
+                // Sound is decoration; never let it bubble into the caller (it runs inside a tap handler).
+                runCatching { pool?.release() }
+                pool = null
+                ids.clear()
+                ready.clear()
+                pending = null
+            }
+        }
+
+        private fun playOrThrow(ctx: Context, s: FeedbackSound) {
             val p = pool ?: SoundPool.Builder()
                 .setMaxStreams(2)
                 .setAudioAttributes(
@@ -168,7 +181,16 @@ class IrisFeedback internal constructor(private val view: View) {
                             if (pending == id) { pending = null; pl.play(id, IrisFeedbackPolicy.VOLUME, IrisFeedbackPolicy.VOLUME, 1, 0, 1f) }
                         }
                     }
-                    for (f in FeedbackSound.entries) ids[f] = sp.load(ctx, res(f), 1)
+                    for (f in FeedbackSound.entries) {
+                        // A UI blip must never take the app down: a bad/compressed raw entry
+                        // throws Resources.NotFoundException out of SoundPool.load().
+                        val id = try {
+                            sp.load(ctx, res(f), 1)
+                        } catch (t: Throwable) {
+                            0
+                        }
+                        if (id != 0) ids[f] = id
+                    }
                 }
             val id = ids[s] ?: return
             if (id in ready) p.play(id, IrisFeedbackPolicy.VOLUME, IrisFeedbackPolicy.VOLUME, 1, 0, 1f) else pending = id
