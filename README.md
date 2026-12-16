@@ -6,7 +6,7 @@
 改名为「小艾」、使用独立包名与签名，作为个人 AI 工作平台维护。上游版权与商标声明见 [NOTICE](NOTICE)。
 
 - 包名：`com.xiaoai.app`（与上游 IRIDIS 可共存安装）
-- 版本：1.0.2（versionCode 10002）
+- 版本：1.0.2（versionCode 10002）—— **冻结**：未获项目所有者指示不递增，构建之间靠产物名里的日期+构建号区分
 - 签名：自有 keystore，密钥不入库，由 GitHub Actions Secrets 注入
 
 ## 功能
