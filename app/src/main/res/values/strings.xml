@@ -640,7 +640,7 @@
     <string name="agent_e4ad4f">包含对话、记忆、技能、模型配置和设置。</string>
     <string name="agent_436b96">包含 API 密钥</string>
     <string name="agent_ee037a">本地 API 服务的密钥；默认不导出</string>
-    <string name="agent_c1e1ee">IRIS LocalAI（旧版）</string>
+    <string name="agent_c1e1ee">旧版备份</string>
     <string name="agent_441799">导入备份？</string>
     <string name="agent_449fd7">导入并重启</string>
     <string name="agent_5afd82">导入失败：%1$s</string>
@@ -1720,7 +1720,7 @@
     <string name="util_4cb4dd">不是 小艾 备份文件</string>
     <string name="util_bfb93b">备份格式无效</string>
     <string name="util_c7042d">备份来自更新版本的 小艾（格式 %1$s），请先升级 App</string>
-    <string name="util_584fd2">不是 小艾 / IRIS 备份文件</string>
+    <string name="util_584fd2">不是 小艾 的备份文件</string>
     <string name="engine_35156c">建议：这个模型在 CPU 上加载更快（可选）</string>
     <string name="engine_52746f">改用 CPU</string>
     <string name="engine_fc5278">%1$s：手机剩余空间约 %2$s，GPU 编译缓存需要约 %3$s，可能写不下，每次加载都要重新编译。清理空间后再加载会快很多。</string>

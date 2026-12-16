@@ -639,7 +639,7 @@
     <string name="agent_e4ad4f">Includes chats, memory, skills, model configs and settings.</string>
     <string name="agent_436b96">Include API keys</string>
     <string name="agent_ee037a">Keys of the local API service; not exported by default</string>
-    <string name="agent_c1e1ee">IRIS LocalAI (legacy)</string>
+    <string name="agent_c1e1ee">Legacy backup</string>
     <string name="agent_441799">Import backup?</string>
     <string name="agent_449fd7">Import and restart</string>
     <string name="agent_5afd82">Import failed: %1$s</string>
@@ -1719,7 +1719,7 @@
     <string name="util_4cb4dd">Not an 小艾 backup file</string>
     <string name="util_bfb93b">Invalid backup format</string>
     <string name="util_c7042d">This backup is from a newer 小艾 (format %1$s). Please update the app first</string>
-    <string name="util_584fd2">Not an 小艾 / IRIS backup file</string>
+    <string name="util_584fd2">Not an 小艾 backup file</string>
     <string name="engine_35156c">Tip: this model loads faster on CPU (optional)</string>
     <string name="engine_52746f">Use CPU</string>
     <string name="engine_fc5278">%1$s: about %2$s free on the phone, but the GPU compile cache needs about %3$s. It may not fit, so every load will recompile. Loading will be much faster after you free up space.</string>

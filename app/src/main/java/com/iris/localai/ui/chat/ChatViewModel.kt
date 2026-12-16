@@ -1320,6 +1320,13 @@ class ChatViewModel(app: Application) : AndroidViewModel(app), VoiceChatBridge {
         )
     }
 
+    /** 1.0.2-xiaoai：没有人设卡时补一句自我认知（已有就不再叠加）。 */
+    internal fun withIdentity(system: String): String {
+        val id = com.iris.localai.prompts.Prompts.IDENTITY
+        if (system.contains("小艾")) return system
+        return if (system.isBlank()) id else id + "\n\n" + system
+    }
+
     /** non-Chinese UI → one line asking for replies in that language by default. */
     internal fun withLang(system: String) = I18nPure.withReplyLine(system, I18n.uiLang())
 
@@ -1332,7 +1339,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app), VoiceChatBridge {
 
     /** The card's assembled system prompt for a card chat, else [own] (the user's system prompt). */
     internal fun cardSystem(conv: Conversation, own: String, ready: EngineState.Ready?): String {
-        val card = cardOf(conv) ?: return own
+        // 1.0.2-xiaoai：没有角色卡时先声明“我是小艾”，否则小模型会按训练数据自己编名字。
+        val card = cardOf(conv) ?: return withIdentity(own)
         val ctx = contextTokensFor(ready)
         return CardPrompt.system(card, cardUser(), own.trim(), conv.id.hashCode(),
             maxExampleTokens = (ctx * 0.15).toInt().coerceIn(200, 1500))

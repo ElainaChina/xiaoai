@@ -639,7 +639,7 @@
     <string name="agent_e4ad4f">Incluye chats, memoria, habilidades, configuración de modelos y ajustes.</string>
     <string name="agent_436b96">Incluir claves API</string>
     <string name="agent_ee037a">Claves del servicio API local; no se exportan por defecto</string>
-    <string name="agent_c1e1ee">IRIS LocalAI (antigua)</string>
+    <string name="agent_c1e1ee">Copia antigua</string>
     <string name="agent_441799">¿Importar copia?</string>
     <string name="agent_449fd7">Importar y reiniciar</string>
     <string name="agent_5afd82">Error al importar: %1$s</string>
@@ -1719,7 +1719,7 @@
     <string name="util_4cb4dd">No es un archivo de copia de seguridad de 小艾</string>
     <string name="util_bfb93b">Formato de copia de seguridad no válido</string>
     <string name="util_c7042d">Esta copia es de una versión más reciente de 小艾 (formato %1$s). Actualiza primero la app</string>
-    <string name="util_584fd2">No es un archivo de copia de seguridad de 小艾 / IRIS</string>
+    <string name="util_584fd2">No es un archivo de copia de seguridad de 小艾</string>
     <string name="engine_35156c">Sugerencia: este modelo carga más rápido en CPU (opcional)</string>
     <string name="engine_52746f">Usar CPU</string>
     <string name="engine_fc5278">%1$s: quedan unos %2$s libres en el teléfono y la caché de compilación de GPU necesita unos %3$s. Puede que no quepa y haya que recompilar en cada carga. Libera espacio y cargará mucho más rápido.</string>

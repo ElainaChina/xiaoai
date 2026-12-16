@@ -639,7 +639,7 @@
     <string name="agent_e4ad4f">Enthält Chats, Gedächtnis, Skills, Modellkonfigurationen und Einstellungen.</string>
     <string name="agent_436b96">API-Schlüssel einschließen</string>
     <string name="agent_ee037a">Schlüssel des lokalen API-Dienstes; standardmäßig nicht exportiert</string>
-    <string name="agent_c1e1ee">IRIS LocalAI (alt)</string>
+    <string name="agent_c1e1ee">Altes Backup</string>
     <string name="agent_441799">Sicherung importieren?</string>
     <string name="agent_449fd7">Importieren und neu starten</string>
     <string name="agent_5afd82">Import fehlgeschlagen: %1$s</string>
@@ -1719,7 +1719,7 @@
     <string name="util_4cb4dd">Keine 小艾-Sicherungsdatei</string>
     <string name="util_bfb93b">Ungültiges Backup-Format</string>
     <string name="util_c7042d">Dieses Backup stammt von einer neueren 小艾-Version (Format %1$s). Bitte aktualisiere zuerst die App</string>
-    <string name="util_584fd2">Keine 小艾-/IRIS-Sicherungsdatei</string>
+    <string name="util_584fd2">Keine 小艾-Sicherungsdatei</string>
     <string name="engine_35156c">Tipp: Dieses Modell lädt auf der CPU schneller (optional)</string>
     <string name="engine_52746f">CPU verwenden</string>
     <string name="engine_fc5278">%1$s: Etwa %2$s frei auf dem Telefon, der GPU-Kompilier-Cache braucht etwa %3$s. Er passt eventuell nicht, dann wird bei jedem Laden neu kompiliert. Nach dem Freigeben von Speicher lädt es viel schneller.</string>

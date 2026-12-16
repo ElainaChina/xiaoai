@@ -25,6 +25,13 @@ enum class PromptKey(val id: String, val group: Group, val vars: List<String> = 
 }
 
 object Prompts {
+    /**
+     * 1.0.2-xiaoai：自我认知（模型的“我是谁”）。上游这里是 "You are IRIS…"，
+     * 小模型据此自称 Iris；现在统一由这一段声明名字，聊天与智能体两条路径都从这取。
+     * 不放进可改写列表：用户改坏名字没有意义。
+     */
+    const val IDENTITY = "你是小艾，一个完全运行在用户安卓手机上的 AI 助手。自我介绍时说\u201c我是小艾\u201d，不要自称 IRIS 或 Iris。"
+
     /** 用户的改写（设置变化时由 SettingsRepository 刷新）。 */
     @Volatile var overrides: Map<String, String> = emptyMap()
 

@@ -639,7 +639,7 @@
     <string name="agent_e4ad4f">会話・記憶・スキル・モデル設定・各種設定を含みます。</string>
     <string name="agent_436b96">API キーを含める</string>
     <string name="agent_ee037a">ローカル API サービスのキー。既定では書き出しません</string>
-    <string name="agent_c1e1ee">IRIS LocalAI（旧版）</string>
+    <string name="agent_c1e1ee">旧版バックアップ</string>
     <string name="agent_441799">バックアップを読み込みますか？</string>
     <string name="agent_449fd7">読み込んで再起動</string>
     <string name="agent_5afd82">読み込みに失敗：%1$s</string>
@@ -1719,7 +1719,7 @@
     <string name="util_4cb4dd">小艾 のバックアップファイルではありません</string>
     <string name="util_bfb93b">バックアップ形式が無効です</string>
     <string name="util_c7042d">このバックアップは新しいバージョンの 小艾 のものです（形式 %1$s）。先にアプリを更新してください</string>
-    <string name="util_584fd2">小艾 / IRIS のバックアップファイルではありません</string>
+    <string name="util_584fd2">小艾 のバックアップファイルではありません</string>
     <string name="engine_35156c">おすすめ：このモデルは CPU の方が速く読み込めます（任意）</string>
     <string name="engine_52746f">CPU に切り替え</string>
     <string name="engine_fc5278">%1$s：端末の空き容量は約 %2$s、GPU コンパイルキャッシュには約 %3$s 必要です。書き込めない可能性があり、毎回再コンパイルが必要になります。空き容量を増やすと読み込みが大幅に速くなります。</string>

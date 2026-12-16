@@ -156,6 +156,10 @@ object SplashSpec {
 object SplashGate {
     @Volatile private var played = false
     @Synchronized fun claim(): Boolean = if (played) false else { played = true; true }
+
+    /** 1.0.2-xiaoai：开屏只在「开关打开 + 冷启动 + 本进程还没播过」时播（原 UpdateNotes.playSplash）。 */
+    fun shouldPlay(settingOn: Boolean, freshStart: Boolean, claim: () -> Boolean = ::claim): Boolean =
+        settingOn && freshStart && claim()
 }
 
 /** 品牌色：主色 #5B6FF5；浅混色渐变 LM #5B6FF5→#1FA8E8（图标工程 palette.py）。3.5.1 起 App 内标志统一用 LM 渐变（ic_iris_mark_lm）；

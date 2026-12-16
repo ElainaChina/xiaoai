@@ -46,7 +46,6 @@ import com.iris.localai.ui.theme.BackgroundImage
 import com.iris.localai.ui.theme.IrisRadius
 import com.iris.localai.ui.theme.IrisSpace
 import com.iris.localai.ui.theme.IrisStyle
-import com.iris.localai.ui.whatsnew.UpdateNotesSheet
 import com.iris.localai.util.VisionQuality
 import com.iris.localai.util.diagnostics.CrashDump
 import com.iris.localai.util.diagnostics.SystemStatus
@@ -260,7 +259,6 @@ internal fun SdLogRow() {
 fun SettingsHome(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (SettingsPage) -> Unit) {
     val s by vm.settings.collectAsStateWithLifecycle()
     val api by vm.apiStatus.collectAsStateWithLifecycle()
-    var showNotes by rememberSaveable { mutableStateOf(false) } // 2.5.5
 
     SubpageScaffold(I18n.s(R.string.chat_e366cc), onBack) {
         ScrollBody {
@@ -334,16 +332,12 @@ fun SettingsHome(vm: SettingsViewModel, onBack: () -> Unit, onOpen: (SettingsPag
                     NavItem(I18n.s(R.string.tour253_replay), I18n.s(R.string.tour253_replay_sub), IrisIcons.Spark) { vm.update { it.copy(tour253Done = false) } }
                 }
                 Divider()
-                // 更新历史
-                NavItem(I18n.s(R.string.v255_notes_history), I18n.s(R.string.v255_notes_history_sub), IrisIcons.Info) { showNotes = true }
-                Divider()
                 NavItem(I18n.s(R.string.settings_699379), I18n.s(R.string.settings_45020f, BuildConfig.VERSION_NAME), IrisIcons.Info) { onOpen(SettingsPage.ABOUT) }
             }
             // 3.4.5：底部版本号与标语去掉（关于 小艾 一行已显示版本）。
         }
     }
 
-    if (showNotes) UpdateNotesSheet(BuildConfig.VERSION_NAME, history = true) { showNotes = false }
 }
 
 /**

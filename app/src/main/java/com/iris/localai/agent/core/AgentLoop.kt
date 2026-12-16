@@ -87,7 +87,10 @@ object AgentPrompt {
     ): String = buildString {
         // fixed tool order whatever the caller passes (byte-identical prefix for the KV cache).
         val tools = tools.distinct().sortedBy { t -> TOOL_ORDER.indexOf(t.name).let { if (it < 0) Int.MAX_VALUE else it } }
-        append("You are IRIS, an AI agent on the user's Android phone.\n\n")
+        // 1.0.2-xiaoai: 自我认知改成小艾（上游这里是 IRIS，模型据此自称 Iris）。
+        // 普通聊天走 cardSystem 里同一段 IDENTITY，这里只在没有时补，避免重复占 token。
+        if (userSystem.contains("小艾")) append("You are an AI assistant on the user's Android phone.\n\n")
+        else append(com.iris.localai.prompts.Prompts.IDENTITY).append("\n\n")
 
         append("# Rules\n")
         // 3.0：规则三行可在 设置 › 提示词 改写（默认逐字不变）
