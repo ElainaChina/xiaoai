@@ -3,11 +3,10 @@
 
 What it does (nothing else):
 
-1. ``classes*.dex`` / ``resources.arsc`` — AGP stores these *uncompressed* in the
-   zip. Deflating them is legal (`resources.arsc` may be compressed for apps with
-   targetSdk >= 30, i.e. Android 11+) and saves several MB. Android inflates the
-   dex once at install time and keeps ``resources.arsc`` in memory either way, so
-   runtime behaviour is unchanged.
+1. ``classes*.dex`` — AGP stores it *uncompressed* in the zip; deflating it saves
+   ~5.9 MB and only costs one inflate at install time. ``resources.arsc`` must stay
+   stored: apps targeting API 30+ cannot even be installed with a compressed
+   ``resources.arsc`` (it has to be memory-mappable), so it is never touched.
 2. Every entry that AGP already deflated is re-deflated with zopfli when that
    yields a smaller result (typically 3-5 % on the big ``.so`` files).
 3. Entries AGP deliberately leaves stored — ``.mp4`` (VideoView needs an fd),
@@ -32,9 +31,9 @@ except Exception:  # optional dependency
     HAVE_ZOPFLI = False
 
 # AGP keeps these stored on purpose; never recompress them.
-KEEP_STORED_EXT = (".mp4", ".onnx", ".tflite", ".fb", ".lstm_model", ".prof", ".profm", ".arsc")
+KEEP_STORED_EXT = (".mp4", ".onnx", ".tflite", ".fb", ".lstm_model", ".prof", ".profm", ".arsc", ".ttf")
 # …except these, which we do want packed.
-FORCE_COMPRESS = {"classes.dex", "classes2.dex", "classes3.dex", "resources.arsc"}
+FORCE_COMPRESS = {"classes.dex", "classes2.dex", "classes3.dex"}
 MAX_ITER = 12  # zopfli iterations: good ratio, ~2 min for a 50 MB APK
 
 
@@ -75,7 +74,11 @@ def main(src, dst):
         raw = name.encode("utf-8")
         flags = 0x800 if any(ord(ch) > 127 for ch in name) else 0
 
-        keep_stored = name.lower().endswith(KEEP_STORED_EXT) and name not in FORCE_COMPRESS
+        # Only respect "stored" for entries AGP really stored; some .fb models are deflated
+        # upstream and must stay deflated (keeping them stored would inflate the APK).
+        keep_stored = (info.compress_type == zipfile.ZIP_STORED
+                       and name.lower().endswith(KEEP_STORED_EXT)
+                       and name not in FORCE_COMPRESS)
         if keep_stored:
             method, payload, crc = 0, data, zlib.crc32(data) & 0xFFFFFFFF
         else:

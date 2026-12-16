@@ -33,9 +33,10 @@ CI（推荐，产物自动签名）：
 
 - push 到 `main`，或在 Actions 里手动 `workflow_dispatch`，或在 `v*` 标签上发布
 - 产物：`xiaoai-<日期>-<构建号>-full.apk`，同时作为 Actions artifact 上传
-- 构建后会自动跑 `scripts/shrink_apk.py`：把 AGP 存成不压缩的 `classes.dex` /
-  `resources.arsc` 压起来，再用 zopfli 重压其余已压缩条目，随后 `zipalign` 对齐、
-  `apksigner` 重新签名。所有条目内容逐字节不变（脚本内部有解压校验），下载体积约降 18%。
+- 构建后会自动跑 `scripts/shrink_apk.py`：把 AGP 存成不压缩的 `classes.dex` 压起来，
+  再用 zopfli 重压其余已压缩条目，随后 `zipalign` 对齐、`apksigner` 重新签名。所有条目
+  内容逐字节不变（脚本内部有解压校验），下载体积约降 16%。`resources.arsc` 必须保持
+  不压缩——targetSdk 30+ 的应用带压缩 arsc 无法安装（需可内存映射）。
 
 本地构建：
 
