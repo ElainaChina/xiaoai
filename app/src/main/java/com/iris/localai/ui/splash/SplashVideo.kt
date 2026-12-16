@@ -1,5 +1,8 @@
 package com.iris.localai.ui.splash
 
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
 import android.net.Uri
 import android.widget.VideoView
 import androidx.compose.foundation.background
@@ -24,13 +27,11 @@ import com.iris.localai.R
 /**
  * 小艾 startup intro: full-screen playback of `res/raw/splash_intro.mp4`, then hand over to the app.
  *
- * - muted (a startup sound on every launch is intrusive; flip [MUTED] to change)
+ * - 声音跟随系统媒体音量（USAGE_MEDIA）：不自己改音量，系统静音 / 媒体音量为 0 时自动不出声
  * - tap anywhere or wait for the clip to end; playback errors also finish immediately so a
  *   broken/unsupported clip can never trap the user on a black screen
  * - `reduceMotion` users never get here: MainActivity keeps its `!reduceMotion` guard
  */
-private const val MUTED = true
-
 @Composable
 fun XiaoaiSplash(onFinished: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
@@ -50,10 +51,22 @@ fun XiaoaiSplash(onFinished: () -> Unit) {
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 VideoView(ctx).apply {
+                    // 播放器音量 = 系统媒体音量（手机按音量键调的那一档），不额外放大也不压掉；
+                    // 系统静音 / 媒体音量为 0 时直接静音，避免静音状态白白解码一路音频。
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                            .build()
+                    )
                     setVideoURI(Uri.parse("android.resource://${ctx.packageName}/${R.raw.splash_intro}"))
                     setOnPreparedListener { mp ->
                         mp.isLooping = false
-                        if (MUTED) mp.setVolume(0f, 0f)
+                        val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+                        val silent = am.ringerMode == AudioManager.RINGER_MODE_SILENT ||
+                            am.getStreamVolume(AudioManager.STREAM_MUSIC) <= 0
+                        val gain = if (silent) 0f else 1f
+                        mp.setVolume(gain, gain)
                         start()
                     }
                     setOnCompletionListener { done() }
