@@ -6,7 +6,7 @@
 改名为「小艾」、使用独立包名与签名，作为个人 AI 工作平台维护。上游版权与商标声明见 [NOTICE](NOTICE)。
 
 - 包名：`com.xiaoai.app`（与上游 IRIDIS 可共存安装）
-- 版本：1.0.1（versionCode 10001）
+- 版本：1.0.2（versionCode 10002）
 - 签名：自有 keystore，密钥不入库，由 GitHub Actions Secrets 注入
 
 ## 功能
@@ -69,7 +69,8 @@ JDK 17 · Android SDK 36 · NDK r30（full 版需与预编译 MNN 一致）· CM
 ## 与上游的差异
 
 - 应用名、桌面图标、开屏字标、关于页为自有品牌；上游 wordmark 与 QQ 群二维码已移除
-- 开机动画换成自有视频 `app/src/main/res/raw/splash_intro.mp4`（点击跳过、静音；设置里的开屏开关仍可关掉它）
+- 开机动画换成自有视频 `app/src/main/res/raw/splash_intro.mp4`（保持素材原竖屏方向，点击跳过、静音；设置里的开屏开关仍可关掉它）
+- App 内标志为单色剪影，按主题文字色着色：浅色模式深蓝、深色模式白色
 - 检查更新指向本仓库 Releases，不会把官方 APK 当作「新版本」
 - 包名、版本号重新起算，签名独立
 

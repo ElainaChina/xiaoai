@@ -96,7 +96,8 @@ fun WelcomeScreen(onStart: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 androidx.compose.foundation.Image(
-                    painterResource(R.drawable.ic_iris_mark_lm), null, // 3.5.1 新标志统一 LM 渐变
+                    painterResource(R.drawable.ic_iris_mark_lm), null,
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(c.text), // 单色剪影，跟随主题明暗
                     modifier = Modifier.size(56.dp).entrance(enter[0]),
                 )
                 Spacer(Modifier.height(IrisDimens.space20))

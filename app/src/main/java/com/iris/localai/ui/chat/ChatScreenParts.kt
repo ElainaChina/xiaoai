@@ -191,9 +191,10 @@ internal fun ChatEmptyState(
         }
         // 3.5.0 第 2 包：标志放大到 62 dp（原 44 dp ×1.4），并把位置报给开屏交接；开屏飞过来之前先不画，免得两个叠在一起
         androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.iris.localai.ui.splash.SplashHandoff.target = null; com.iris.localai.ui.splash.SplashHandoff.targetCoords = null } }
-        // 3.5.1（I-029）：标志改用 LM 渐变（ic_iris_mark_lm，与桌面图标、开屏收尾同一渐变），不再着单色
+        // 小艾 1.0：标志是单色剪影，按主题文字色着色（浅色模式深蓝、深色模式白色）
         androidx.compose.foundation.Image(
             painterResource(R.drawable.ic_iris_mark_lm), null,
+            colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(c.text),
             modifier = Modifier
                 .padding(IrisSpace.XS)
                 .size(com.iris.localai.ui.splash.SplashSpec.HOME_MARK_DP.dp)
