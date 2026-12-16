@@ -1,0 +1,120 @@
+name: patch-asset
+
+# 只换资源（片头视频、图标、drawable、assets）时的快速通道：
+# 不跑 Gradle、不碰 native，直接在上一次发布的 APK 上替换那一个条目 → zipalign → 重新签名。
+# 一轮 2 分钟左右（对比完整构建 10-20 分钟）。
+#
+# 用之前先在本地提交改动（新文件已在 HEAD 里），然后用 Actions 手动触发，
+# repo_path 填仓库内路径；脚本会用 HEAD^ 里的旧文件内容把要替换的条目定位出来。
+
+on:
+  workflow_dispatch:
+    inputs:
+      repo_path:
+        description: "要替换的源文件在仓库里的路径，如 app/src/main/res/raw/splash_intro.mp4"
+        required: true
+      entry:
+        description: "APK 内条目名（留空 = 按上一版内容自动匹配）"
+        required: false
+        default: ""
+      release_tag:
+        description: "以哪个 Release 的 APK 为基线，并把结果写回该 Release"
+        required: false
+        default: "v1.0.2-slim"
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Locate build-tools
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* 2>/dev/null | sort -V | tail -1)
+          test -x "$BT/zipalign" && test -x "$BT/apksigner"
+          echo "BT=$BT" >> "$GITHUB_ENV"
+          echo "using $BT"
+
+      - name: Download base APK
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          mkdir -p work out
+          gh release download "$TAG" --pattern '*.apk' --dir work --clobber
+          BASE=$(ls work/*.apk | head -1)
+          test -n "$BASE"
+          echo "BASE=$BASE" >> "$GITHUB_ENV"
+          ls -lh work
+
+      - name: Extract previous revision of the asset
+        env:
+          PATH_IN_REPO: ${{ inputs.repo_path }}
+        run: |
+          if git show "HEAD^:$PATH_IN_REPO" > work/previous.bin 2>/dev/null; then
+            echo "上一版大小: $(stat -c%s work/previous.bin) bytes"
+          else
+            rm -f work/previous.bin
+            echo "::warning::HEAD^ 里没有 $PATH_IN_REPO，需要显式指定 entry 输入"
+          fi
+
+      - name: Patch the entry
+        env:
+          PATH_IN_REPO: ${{ inputs.repo_path }}
+          ENTRY: ${{ inputs.entry }}
+        run: |
+          test -f "$PATH_IN_REPO" || { echo "::error::仓库里找不到 $PATH_IN_REPO"; exit 1; }
+          if [ -n "$ENTRY" ]; then
+            MATCH="--entry $ENTRY"
+          elif [ -f work/previous.bin ]; then
+            MATCH="--match-previous work/previous.bin"
+          else
+            echo "::error::既没有旧版本可匹配，也没给 entry"; exit 1
+          fi
+          python3 scripts/shrink_apk.py "$BASE" work/patched.apk \
+            --replace-file "$PATH_IN_REPO" $MATCH --algo zlib
+
+      - name: Align and re-sign
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          printf '%s' "$KEYSTORE_B64" | base64 -d > release.jks
+          NAME="xiaoai-$(date +%Y%m%d)-${{ github.run_number }}-patch.apk"
+          "$BT/zipalign" -p -f 4 work/patched.apk work/aligned.apk
+          "$BT/apksigner" sign \
+            --ks release.jks --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "out/$NAME" work/aligned.apk
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+          ls -lh "out/$NAME"
+
+      - name: Verify
+        run: |
+          "$BT/apksigner" verify --print-certs "out/$APK_NAME" | head -12
+          python3 -c 'import os,zipfile; p="out/"+os.environ["APK_NAME"]; z=zipfile.ZipFile(p); assert z.testzip() is None; n=z.namelist(); assert "resources.arsc" in n and z.getinfo("resources.arsc").compress_type==0; print("[verify] %d entries, %.2f MB, arsc stored" % (len(n), os.path.getsize(p)/1048576))'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaoai-patch
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Replace the release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release upload "$TAG" "out/$APK_NAME" --clobber
+          gh release view "$TAG" --json assets -q '.assets[].name' | while read -r n; do
+            if [ "$n" != "$APK_NAME" ]; then gh release delete-asset "$TAG" "$n" -y; fi
+          done
+          gh release view "$TAG" --json assets -q '.assets[] | "\(.name) \(.size)"'

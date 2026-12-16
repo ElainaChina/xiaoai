@@ -33,10 +33,20 @@ CI（推荐，产物自动签名）：
 
 - push 到 `main`，或在 Actions 里手动 `workflow_dispatch`，或在 `v*` 标签上发布
 - 产物：`xiaoai-<日期>-<构建号>-full.apk`，同时作为 Actions artifact 上传
+- 只换资源（片头视频、图标、assets）时不要走完整构建：手动触发 `patch-asset` workflow，
+  它在上一次发布的 APK 上替换单个条目 → `zipalign` → 重新签名，约 2 分钟出包
+- 完整构建带三级缓存（`third_party`/`app/libs`、Gradle、zopfli 压缩结果），第二次起
+  zopfli 只重压真正变了的条目
 - 构建后会自动跑 `scripts/shrink_apk.py`：把 AGP 存成不压缩的 `classes.dex` 压起来，
   再用 zopfli 重压其余已压缩条目，随后 `zipalign` 对齐、`apksigner` 重新签名。所有条目
   内容逐字节不变（脚本内部有解压校验），下载体积约降 16%。`resources.arsc` 必须保持
   不压缩——targetSdk 30+ 的应用带压缩 arsc 无法安装（需可内存映射）。
+
+本地预检（push 之前跑，几秒出结果，挡掉 arsc 被压、视频掉帧、音轨过轻这类坑）：
+
+```bash
+sh scripts/preflight.sh
+```
 
 本地构建：
 

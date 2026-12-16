@@ -1,24 +1,31 @@
 #!/usr/bin/env python3
-"""Repack a built APK to cut download size without changing a single feature.
+"""Repack a built APK to cut download size — or hot-patch a single asset into one.
 
-What it does (nothing else):
+Default job (no ``--replace-file``):
 
 1. ``classes*.dex`` — AGP stores it *uncompressed* in the zip; deflating it saves
    ~5.9 MB and only costs one inflate at install time. ``resources.arsc`` must stay
    stored: apps targeting API 30+ cannot even be installed with a compressed
    ``resources.arsc`` (it has to be memory-mappable), so it is never touched.
-2. Every entry that AGP already deflated is re-deflated with zopfli when that
-   yields a smaller result (typically 3-5 % on the big ``.so`` files).
+2. Every entry AGP already deflated is re-deflated with the chosen algorithm
+   (``--algo zlib`` by default: fast; ``--algo zopfli``: ~0.3 MB more, 10-20× slower).
 3. Entries AGP deliberately leaves stored — ``.mp4`` (VideoView needs an fd),
    ``.onnx`` / ``.tflite`` / ``.fb`` model weights (read through AssetManager
    fd/mmap from native code), ``baseline.prof*`` — stay stored, byte for byte.
 4. v1 signature files are dropped; the caller re-signs with apksigner.
 
-Entries are compressed here and written verbatim (no double compression), which
-is why a small hand-rolled zip writer is used instead of ``zipfile.writestr``.
+Hot-patch job (``--replace-file NEW``): swap one entry for new bytes and keep every
+other entry as it is — no Gradle, no native build, ~2 minutes end to end.
 
-Usage: shrink_apk.py <in.apk> <out.apk>
+  shrink_apk.py BASE.apk OUT.apk --replace-file new_splash.mp4 \\
+      --match-previous old_splash.mp4        # or --entry res/DS.mp4
+
+Entries are compressed here and written verbatim (no double compression), which is
+why a small hand-rolled zip writer is used instead of ``zipfile.writestr``.
 """
+import argparse
+import hashlib
+import os
 import struct
 import sys
 import zipfile
@@ -34,20 +41,47 @@ except Exception:  # optional dependency
 KEEP_STORED_EXT = (".mp4", ".onnx", ".tflite", ".fb", ".lstm_model", ".prof", ".profm", ".arsc", ".ttf")
 # …except these, which we do want packed.
 FORCE_COMPRESS = {"classes.dex", "classes2.dex", "classes3.dex"}
-MAX_ITER = 12  # zopfli iterations: good ratio, ~2 min for a 50 MB APK
+MAX_ITER = 12  # zopfli iterations
 
 
 def is_signature(name):
     return name.startswith("META-INF/") and name.upper().endswith((".RSA", ".DSA", ".EC", ".SF", ".MF"))
 
 
-def pack(data):
+def pack(data, algo):
     """Return a *raw* deflate stream (no zlib header/adler32 — zip wants raw)."""
-    if HAVE_ZOPFLI:
+    if algo == "zopfli":
+        if not HAVE_ZOPFLI:
+            raise SystemExit("[shrink] --algo zopfli 需要 pip install zopfli")
         blob = _zopfli(data, numiterations=MAX_ITER)
         return blob[2:-4]
     co = zlib.compressobj(9, zlib.DEFLATED, -15)
     return co.compress(data) + co.flush()
+
+
+STATS = {"hit": 0, "miss": 0}
+
+
+def pack_cached(data, algo, cache_dir):
+    """zopfli 很慢但结果只取决于内容，所以按内容哈希缓存压缩结果。
+
+    同一个版本里 .so 这类几 MB 的条目每次构建完全一样，命中缓存后整个重压步骤
+    从几分钟掉到几十秒，体积却和全量 zopfli 完全一致。
+    """
+    if not cache_dir:
+        return pack(data, algo)
+    key = hashlib.sha256(data).hexdigest()
+    path = os.path.join(cache_dir, algo, key[:2], key)
+    if os.path.exists(path):
+        STATS["hit"] += 1
+        with open(path, "rb") as f:
+            return f.read()
+    STATS["miss"] += 1
+    blob = pack(data, algo)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(blob)
+    return blob
 
 
 def dos_time(t):
@@ -55,9 +89,44 @@ def dos_time(t):
     return (h << 11) | (mi << 5) | (s // 2), ((y - 1980) << 9) | (mo << 5) | d
 
 
-def main(src, dst):
-    zin = zipfile.ZipFile(src)
+def resolve_target(zin, entry, prev_file):
+    """Figure out which APK entry a hot patch should overwrite."""
+    names = [i.filename for i in zin.infolist()]
+    if entry:
+        if entry not in names:
+            raise SystemExit(f"[shrink] 包里没有条目 {entry}；可用条目示例：{names[:5]}…")
+        return entry
+    if not prev_file:
+        raise SystemExit("[shrink] --replace-file 需要同时给 --entry 或 --match-previous")
+    prev = prev_file.read()
+    hits = [i.filename for i in zin.infolist()
+            if i.file_size == len(prev) and not is_signature(i.filename) and zin.read(i.filename) == prev]
+    if len(hits) != 1:
+        raise SystemExit(f"[shrink] 按旧内容匹配到 {len(hits)} 个条目 {hits}；请改用 --entry 指定")
+    return hits[0]
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src")
+    ap.add_argument("dst")
+    ap.add_argument("--algo", choices=("zlib", "zopfli"), default="zlib")
+    ap.add_argument("--cache-dir", help="压缩结果缓存目录（按内容哈希），CI 里挂在 cache 上")
+    ap.add_argument("--replace-file", help="用这个文件的内容替换某个条目")
+    ap.add_argument("--match-previous", help="旧版本的同名文件，用来定位要替换的条目")
+    ap.add_argument("--entry", help="APK 内条目名，直接指定要替换的条目")
+    a = ap.parse_args(argv)
+
+    zin = zipfile.ZipFile(a.src)
     before = sum(i.compress_size for i in zin.infolist())
+
+    target = None
+    new_bytes = None
+    if a.replace_file:
+        target = resolve_target(zin, a.entry, open(a.match_previous, "rb") if a.match_previous else None)
+        new_bytes = open(a.replace_file, "rb").read()
+        print(f"[shrink] hot patch: {target} <- {a.replace_file} "
+              f"({zin.getinfo(target).file_size} -> {len(new_bytes)} bytes)")
 
     local = bytearray()
     central = bytearray()
@@ -68,32 +137,39 @@ def main(src, dst):
         name = info.filename
         if is_signature(name):
             continue
-        data = zin.read(name)
         mtime, mdate = dos_time(info.date_time)
-
         raw = name.encode("utf-8")
         flags = 0x800 if any(ord(ch) > 127 for ch in name) else 0
 
-        # Only respect "stored" for entries AGP really stored; some .fb models are deflated
-        # upstream and must stay deflated (keeping them stored would inflate the APK).
-        keep_stored = (info.compress_type == zipfile.ZIP_STORED
-                       and name.lower().endswith(KEEP_STORED_EXT)
-                       and name not in FORCE_COMPRESS)
-        if keep_stored:
-            method, payload, crc = 0, data, zlib.crc32(data) & 0xFFFFFFFF
-        else:
-            packed = pack(data)
-            baseline = info.compress_size if info.compress_type == zipfile.ZIP_DEFLATED else len(data)
-            if len(packed) >= baseline:
-                # Recompressing does not help: keep the original bytes untouched.
-                method = info.compress_type
-                payload = _raw_deflate(zin, info) if method == zipfile.ZIP_DEFLATED else data
-                crc = info.CRC
-            else:
-                method, payload, crc = 8, packed, zlib.crc32(data) & 0xFFFFFFFF
-            if method == zipfile.ZIP_DEFLATED:
-                # Sanity check: the stream must inflate back to the exact same bytes.
+        if name == target:
+            data = new_bytes
+            method = 8
+            payload = pack_cached(data, a.algo, a.cache_dir)
+            if name.lower().endswith(KEEP_STORED_EXT) and name not in FORCE_COMPRESS:
+                method, payload = 0, data
+            crc = zlib.crc32(data) & 0xFFFFFFFF
+            if method == 8:
                 assert zlib.decompress(payload, -15) == data, f"corrupt stream for {name}"
+        else:
+            data = zin.read(name)
+            # Only respect "stored" for entries AGP really stored; some .fb models are
+            # deflated upstream and must stay deflated (storing them inflates the APK).
+            keep_stored = (info.compress_type == zipfile.ZIP_STORED
+                           and name.lower().endswith(KEEP_STORED_EXT)
+                           and name not in FORCE_COMPRESS)
+            if keep_stored:
+                method, payload, crc = 0, data, zlib.crc32(data) & 0xFFFFFFFF
+            else:
+                packed = pack_cached(data, a.algo, a.cache_dir)
+                baseline = info.compress_size if info.compress_type == zipfile.ZIP_DEFLATED else len(data)
+                if len(packed) >= baseline:
+                    method = info.compress_type
+                    payload = _raw_deflate(zin, info) if method == zipfile.ZIP_DEFLATED else data
+                    crc = info.CRC
+                else:
+                    method, payload, crc = 8, packed, zlib.crc32(data) & 0xFFFFFFFF
+                if method == zipfile.ZIP_DEFLATED:
+                    assert zlib.decompress(payload, -15) == data, f"corrupt stream for {name}"
 
         if len(payload) < info.compress_size:
             gains.append((name, info.compress_size - len(payload)))
@@ -101,29 +177,30 @@ def main(src, dst):
         offset = len(local)
         local += struct.pack(
             "<IHHHHHIIIHH", 0x04034B50, 20, flags, method, mtime, mdate,
-            crc, len(payload), info.file_size, len(raw), 0)
+            crc, len(payload), len(data), len(raw), 0)
         local += raw
         local += payload
 
         central += struct.pack(
             "<IHHHHHHIIIHHHHHII", 0x02014B50, 0x0314, 20, flags, method, mtime, mdate,
-            crc, len(payload), info.file_size, len(raw), 0, 0, 0, 0,
+            crc, len(payload), len(data), len(raw), 0, 0, 0, 0,
             info.external_attr, offset)
         central += raw
         entries += 1
 
     cd_offset = len(local)
     eocd = struct.pack("<IHHHHIIH", 0x06054B50, 0, 0, entries, entries, len(central), cd_offset, 0)
-    with open(dst, "wb") as f:
+    with open(a.dst, "wb") as f:
         f.write(local)
         f.write(central)
         f.write(eocd)
 
-    after = sum(i.compress_size for i in zipfile.ZipFile(dst).infolist())
-    print(f"[shrink] zopfli: {'yes' if HAVE_ZOPFLI else 'no (zlib -9 fallback)'}")
-    print(f"[shrink] payload {before / 1048576:.2f} MB -> {after / 1048576:.2f} MB "
+    after = sum(i.compress_size for i in zipfile.ZipFile(a.dst).infolist())
+    if a.cache_dir:
+        print(f"[shrink] cache: {STATS['hit']} hit / {STATS['miss']} miss")
+    print(f"[shrink] algo={a.algo}  payload {before / 1048576:.2f} MB -> {after / 1048576:.2f} MB "
           f"(-{(before - after) / 1048576:.2f} MB)")
-    for name, gain in sorted(gains, key=lambda x: -x[1])[:10]:
+    for name, gain in sorted(gains, key=lambda x: -x[1])[:6]:
         print(f"[shrink]   {gain / 1048576:6.2f} MB  {name}")
     return 0
 
@@ -139,7 +216,4 @@ def _raw_deflate(zf, info):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print(__doc__)
-        sys.exit(2)
-    sys.exit(main(sys.argv[1], sys.argv[2]))
+    sys.exit(main(sys.argv[1:]))

@@ -30,6 +30,35 @@ jobs:
           yes | "$SDKM" "platforms;android-36" "build-tools;35.0.0" "$NDKV" > /dev/null
           echo "ndk.path=$ANDROID_HOME/ndk/${NDKV#ndk;}" >> local.properties
 
+      - name: Cache third-party deps
+        # llama.cpp 源码 / MNN 预编译包 / sherpa AAR / QNN 头文件，全部由 fetch-deps.sh
+        # 按固定 commit 拉取，内容随脚本里的 pin 变化才失效。
+        uses: actions/cache@v4
+        with:
+          path: |
+            third_party
+            app/libs
+          key: ${{ runner.os }}-deps-${{ hashFiles('scripts/fetch-deps.sh', 'gradle/libs.versions.toml') }}
+          restore-keys: ${{ runner.os }}-deps-
+
+      - name: Cache gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-gradle-
+
+      - name: Restore zopfli cache
+        # shrink_apk.py 按内容哈希缓存压缩结果：.so 这类条目每次构建内容相同，
+        # 命中后重压步骤从几分钟掉到几十秒，体积和全量 zopfli 一致。
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/zkit
+          key: zkit-${{ github.run_id }}
+          restore-keys: zkit-
+
       - name: Fetch third-party deps
         run: sh scripts/fetch-deps.sh
 
@@ -68,10 +97,11 @@ jobs:
           "$BT/aapt2" dump badging build-raw/built.apk | head -5
 
       - name: Shrink, realign and re-sign
-        # AGP 把 classes.dex / resources.arsc 存成不压缩的，其余条目用默认 deflate。
-        # scripts/shrink_apk.py 把这两类压起来（dex 只多花一次安装解压），再用 zopfli
-        # 重压所有已 deflate 的条目，随后 zipalign 重新对齐、apksigner 重新签名。
-        # 功能、资源和 native 库内容全部逐字节不变。
+        # AGP 把 classes.dex 存成不压缩的，其余条目用默认 deflate。shrink_apk.py 把 dex
+        # 压起来（只多花一次安装解压），再用 zopfli 重压其余已 deflate 的条目；压缩结果按
+        # 内容哈希缓存在 ~/.cache/zkit，所以第二次构建只重压真正变了的条目。
+        # resources.arsc 必须保持不压缩（targetSdk 30+ 带压缩 arsc 装不上），随后
+        # zipalign 重新对齐、apksigner 重新签名。功能、资源和 native 库逐字节不变。
         env:
           STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
@@ -79,7 +109,8 @@ jobs:
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
           python3 -m pip install --quiet --break-system-packages zopfli || true
-          python3 scripts/shrink_apk.py build-raw/built.apk build-raw/shrunk.apk
+          python3 scripts/shrink_apk.py build-raw/built.apk build-raw/shrunk.apk \
+            --algo zopfli --cache-dir "$HOME/.cache/zkit"
           "$BT/zipalign" -p -f 4 build-raw/shrunk.apk build-raw/aligned.apk
           "$BT/apksigner" sign \
             --ks release.jks --ks-key-alias "$KEY_ALIAS" \
@@ -96,6 +127,13 @@ jobs:
           "$BT/apksigner" verify --print-certs "out/$APK_NAME" | head -20
           python3 -c 'import os,zipfile; p="out/"+os.environ["APK_NAME"]; z=zipfile.ZipFile(p); assert z.testzip() is None; n=z.namelist(); assert all(m in n for m in ("AndroidManifest.xml","classes.dex","resources.arsc")); print("[verify] %d entries, %.2f MB, crc ok" % (len(n), os.path.getsize(p)/1048576))'
           ls -lh out
+
+      - name: Save zopfli cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/zkit
+          key: zkit-${{ github.run_id }}
 
       - uses: actions/upload-artifact@v4
         with:
