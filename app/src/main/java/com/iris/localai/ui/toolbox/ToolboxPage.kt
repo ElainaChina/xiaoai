@@ -92,7 +92,7 @@ object ToolboxCatalog {
     /** 工具 id → 所在组（顺序 = 默认顺序）。 */
     val TOOLS: List<Pair<String, Group>> = listOf(
         "tts" to Group.VOICE, "stt" to Group.VOICE,
-        "float" to Group.UTIL, "find" to Group.UTIL,
+        "float" to Group.UTIL, "plugin" to Group.UTIL, "find" to Group.UTIL,
     )
     const val PREFS = "toolbox"
     const val KEY_RECENT = "recent"
@@ -117,11 +117,13 @@ fun ToolboxPage(chat: ChatViewModel, onBack: () -> Unit) {
         "stt" -> SubpageScaffold(I18n.s(R.string.v30_tb_stt), { open = null }) { ScrollBody { SttSection(chat) } }
         "find" -> SubpageScaffold(I18n.s(R.string.v30_tb_find), { open = null }) { ScrollBody { FindSection() } }
         "float" -> SubpageScaffold(I18n.s(R.string.v30_floating), { open = null }) { ScrollBody { FloatSection(chat, floating) } }
+        "plugin" -> com.iris.localai.ui.plugins.PluginsPage(onBack = { open = null })
         else -> {
             val tools = listOf(
                 Tool("float", IrisIcons.Layers, I18n.s(R.string.v30_floating), if (floating) I18n.s(R.string.v340_tb_float_on) else I18n.s(R.string.v30_tb_float_sub2)),
                 Tool("tts", IrisIcons.Sound, I18n.s(R.string.v30_tb_tts), I18n.s(R.string.v30_tb_tts_sub)),
                 Tool("stt", IrisIcons.Chat, I18n.s(R.string.v30_tb_stt), I18n.s(R.string.v30_tb_stt_sub)),
+                Tool("plugin", IrisIcons.Plug, I18n.s(R.string.plg_title), I18n.s(R.string.plg_tb_sub)),
                 Tool("find", IrisIcons.Search, I18n.s(R.string.v30_tb_find), I18n.s(R.string.v30_tb_find_sub)),
             ).associateBy { it.id }
             val prefs = remember { ctx.getSharedPreferences(ToolboxCatalog.PREFS, android.content.Context.MODE_PRIVATE) }

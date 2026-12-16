@@ -163,6 +163,8 @@ class AgentContainer(context: Context) {
     val settings = AgentSettingsRepository(context)
     /** remote MCP servers; their enabled tools join the 9 built-in ones (capped). */
     val mcp = McpManager(context).also { m -> AgentTools.mcp = { m.injected().injected } }
+    /** 1.0.2-xiaoai：声明式 HTTP 插件（插件市场 / 本地导入的东西都装在这里）。 */
+    val plugins = com.iris.localai.agent.plugins.PluginStore(context).also { ps -> AgentTools.plugins = { ps.tools() } }
     /** location; since 1.10.0 used when 应用私有目录 is chosen or Download is unavailable. */
     val privateRoot = java.io.File(context.filesDir, "workspace")
     private val ctx = context.applicationContext ?: context
