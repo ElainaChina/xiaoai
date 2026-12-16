@@ -1,37 +1,658 @@
 {
-  "format": 1,
-  "id": "shenshen",
-  "name": "鲸鱼娘",
-  "version": "1.0.0",
-  "author": "原案 @上善无形 · 女仆装 @ZipZipPipe（社区二创，非官方）",
-  "license": "CC BY-NC-SA 4.0",
-  "homepage": "https://github.com/PC2005-cloud/dsh-pet",
-  "fps": 5,
-  "size": 112,
-  "states": {
-    "idle": [
-      "idle_0.webp",
-      "idle_1.webp",
-      "idle_2.webp",
-      "idle_3.webp",
-      "idle_4.webp",
-      "idle_5.webp"
-    ],
-    "busy": [
-      "busy_0.webp",
-      "busy_1.webp",
-      "busy_2.webp",
-      "busy_3.webp",
-      "busy_4.webp",
-      "busy_5.webp"
-    ],
-    "done": [
-      "done_0.webp",
-      "done_1.webp",
-      "done_2.webp",
-      "done_3.webp",
-      "done_4.webp",
-      "done_5.webp"
-    ]
+ "format": 2,
+ "id": "shenshen",
+ "name": "鲸鱼娘",
+ "version": "2.0.0",
+ "author": "原案 @上善无形 · 女仆装 @ZipZipPipe（社区二创，非官方）",
+ "license": "CC BY-NC-SA 4.0",
+ "homepage": "https://github.com/PC2005-cloud/dsh-pet",
+ "size": 112,
+ "clips": {
+  "idle": {
+   "ms": 10000,
+   "frames": [
+    "frames/idle_0.webp",
+    "frames/idle_1.webp",
+    "frames/idle_2.webp",
+    "frames/idle_3.webp",
+    "frames/idle_4.webp",
+    "frames/idle_5.webp",
+    "frames/idle_6.webp",
+    "frames/idle_7.webp",
+    "frames/idle_8.webp",
+    "frames/idle_9.webp",
+    "frames/idle_10.webp",
+    "frames/idle_11.webp",
+    "frames/idle_12.webp",
+    "frames/idle_13.webp",
+    "frames/idle_14.webp",
+    "frames/idle_15.webp",
+    "frames/idle_16.webp",
+    "frames/idle_17.webp",
+    "frames/idle_18.webp",
+    "frames/idle_19.webp",
+    "frames/idle_20.webp",
+    "frames/idle_21.webp",
+    "frames/idle_22.webp",
+    "frames/idle_23.webp"
+   ],
+   "loop": true
+  },
+  "turn": {
+   "ms": 4250,
+   "frames": [
+    "frames/turn_0.webp",
+    "frames/turn_1.webp",
+    "frames/turn_2.webp",
+    "frames/turn_3.webp",
+    "frames/turn_4.webp",
+    "frames/turn_5.webp",
+    "frames/turn_6.webp",
+    "frames/turn_7.webp",
+    "frames/turn_8.webp",
+    "frames/turn_9.webp",
+    "frames/turn_10.webp",
+    "frames/turn_11.webp",
+    "frames/turn_12.webp",
+    "frames/turn_13.webp",
+    "frames/turn_14.webp",
+    "frames/turn_15.webp"
+   ],
+   "loop": false
+  },
+  "drag": {
+   "ms": 10000,
+   "frames": [
+    "frames/drag_0.webp",
+    "frames/drag_1.webp",
+    "frames/drag_2.webp",
+    "frames/drag_3.webp",
+    "frames/drag_4.webp",
+    "frames/drag_5.webp",
+    "frames/drag_6.webp",
+    "frames/drag_7.webp",
+    "frames/drag_8.webp",
+    "frames/drag_9.webp"
+   ],
+   "loop": true
+  },
+  "click_a": {
+   "ms": 4250,
+   "frames": [
+    "frames/click_a_0.webp",
+    "frames/click_a_1.webp",
+    "frames/click_a_2.webp",
+    "frames/click_a_3.webp",
+    "frames/click_a_4.webp",
+    "frames/click_a_5.webp",
+    "frames/click_a_6.webp",
+    "frames/click_a_7.webp",
+    "frames/click_a_8.webp",
+    "frames/click_a_9.webp",
+    "frames/click_a_10.webp",
+    "frames/click_a_11.webp",
+    "frames/click_a_12.webp",
+    "frames/click_a_13.webp",
+    "frames/click_a_14.webp",
+    "frames/click_a_15.webp"
+   ],
+   "loop": false
+  },
+  "click_b": {
+   "ms": 4250,
+   "frames": [
+    "frames/click_b_0.webp",
+    "frames/click_b_1.webp",
+    "frames/click_b_2.webp",
+    "frames/click_b_3.webp",
+    "frames/click_b_4.webp",
+    "frames/click_b_5.webp",
+    "frames/click_b_6.webp",
+    "frames/click_b_7.webp",
+    "frames/click_b_8.webp",
+    "frames/click_b_9.webp",
+    "frames/click_b_10.webp",
+    "frames/click_b_11.webp",
+    "frames/click_b_12.webp",
+    "frames/click_b_13.webp",
+    "frames/click_b_14.webp",
+    "frames/click_b_15.webp"
+   ],
+   "loop": false
+  },
+  "click_c": {
+   "ms": 4250,
+   "frames": [
+    "frames/click_c_0.webp",
+    "frames/click_c_1.webp",
+    "frames/click_c_2.webp",
+    "frames/click_c_3.webp",
+    "frames/click_c_4.webp",
+    "frames/click_c_5.webp",
+    "frames/click_c_6.webp",
+    "frames/click_c_7.webp",
+    "frames/click_c_8.webp",
+    "frames/click_c_9.webp",
+    "frames/click_c_10.webp",
+    "frames/click_c_11.webp",
+    "frames/click_c_12.webp",
+    "frames/click_c_13.webp",
+    "frames/click_c_14.webp",
+    "frames/click_c_15.webp"
+   ],
+   "loop": false
+  },
+  "impact": {
+   "ms": 4250,
+   "frames": [
+    "frames/impact_0.webp",
+    "frames/impact_1.webp",
+    "frames/impact_2.webp",
+    "frames/impact_3.webp",
+    "frames/impact_4.webp",
+    "frames/impact_5.webp",
+    "frames/impact_6.webp",
+    "frames/impact_7.webp",
+    "frames/impact_8.webp",
+    "frames/impact_9.webp",
+    "frames/impact_10.webp",
+    "frames/impact_11.webp",
+    "frames/impact_12.webp",
+    "frames/impact_13.webp",
+    "frames/impact_14.webp",
+    "frames/impact_15.webp"
+   ],
+   "loop": false
+  },
+  "whisper_a": {
+   "ms": 4250,
+   "frames": [
+    "frames/whisper_a_0.webp",
+    "frames/whisper_a_1.webp",
+    "frames/whisper_a_2.webp",
+    "frames/whisper_a_3.webp",
+    "frames/whisper_a_4.webp",
+    "frames/whisper_a_5.webp",
+    "frames/whisper_a_6.webp",
+    "frames/whisper_a_7.webp",
+    "frames/whisper_a_8.webp",
+    "frames/whisper_a_9.webp",
+    "frames/whisper_a_10.webp",
+    "frames/whisper_a_11.webp",
+    "frames/whisper_a_12.webp",
+    "frames/whisper_a_13.webp",
+    "frames/whisper_a_14.webp",
+    "frames/whisper_a_15.webp"
+   ],
+   "loop": false
+  },
+  "whisper_b": {
+   "ms": 4250,
+   "frames": [
+    "frames/whisper_b_0.webp",
+    "frames/whisper_b_1.webp",
+    "frames/whisper_b_2.webp",
+    "frames/whisper_b_3.webp",
+    "frames/whisper_b_4.webp",
+    "frames/whisper_b_5.webp",
+    "frames/whisper_b_6.webp",
+    "frames/whisper_b_7.webp",
+    "frames/whisper_b_8.webp",
+    "frames/whisper_b_9.webp",
+    "frames/whisper_b_10.webp",
+    "frames/whisper_b_11.webp",
+    "frames/whisper_b_12.webp",
+    "frames/whisper_b_13.webp",
+    "frames/whisper_b_14.webp",
+    "frames/whisper_b_15.webp"
+   ],
+   "loop": false
+  },
+  "sleep_start": {
+   "ms": 4250,
+   "frames": [
+    "frames/sleep_start_0.webp",
+    "frames/sleep_start_1.webp",
+    "frames/sleep_start_2.webp",
+    "frames/sleep_start_3.webp",
+    "frames/sleep_start_4.webp",
+    "frames/sleep_start_5.webp",
+    "frames/sleep_start_6.webp",
+    "frames/sleep_start_7.webp",
+    "frames/sleep_start_8.webp",
+    "frames/sleep_start_9.webp",
+    "frames/sleep_start_10.webp",
+    "frames/sleep_start_11.webp",
+    "frames/sleep_start_12.webp",
+    "frames/sleep_start_13.webp",
+    "frames/sleep_start_14.webp",
+    "frames/sleep_start_15.webp"
+   ],
+   "loop": false
+  },
+  "sleep_loop": {
+   "ms": 10000,
+   "frames": [
+    "frames/sleep_loop_0.webp",
+    "frames/sleep_loop_1.webp",
+    "frames/sleep_loop_2.webp",
+    "frames/sleep_loop_3.webp",
+    "frames/sleep_loop_4.webp",
+    "frames/sleep_loop_5.webp",
+    "frames/sleep_loop_6.webp",
+    "frames/sleep_loop_7.webp",
+    "frames/sleep_loop_8.webp",
+    "frames/sleep_loop_9.webp",
+    "frames/sleep_loop_10.webp",
+    "frames/sleep_loop_11.webp"
+   ],
+   "loop": true
+  },
+  "sleep_end": {
+   "ms": 4250,
+   "frames": [
+    "frames/sleep_end_0.webp",
+    "frames/sleep_end_1.webp",
+    "frames/sleep_end_2.webp",
+    "frames/sleep_end_3.webp",
+    "frames/sleep_end_4.webp",
+    "frames/sleep_end_5.webp",
+    "frames/sleep_end_6.webp",
+    "frames/sleep_end_7.webp",
+    "frames/sleep_end_8.webp",
+    "frames/sleep_end_9.webp",
+    "frames/sleep_end_10.webp",
+    "frames/sleep_end_11.webp",
+    "frames/sleep_end_12.webp",
+    "frames/sleep_end_13.webp",
+    "frames/sleep_end_14.webp",
+    "frames/sleep_end_15.webp"
+   ],
+   "loop": false
+  },
+  "ws_think": {
+   "ms": 4250,
+   "frames": [
+    "frames/ws_think_0.webp",
+    "frames/ws_think_1.webp",
+    "frames/ws_think_2.webp",
+    "frames/ws_think_3.webp",
+    "frames/ws_think_4.webp",
+    "frames/ws_think_5.webp",
+    "frames/ws_think_6.webp",
+    "frames/ws_think_7.webp",
+    "frames/ws_think_8.webp",
+    "frames/ws_think_9.webp",
+    "frames/ws_think_10.webp",
+    "frames/ws_think_11.webp",
+    "frames/ws_think_12.webp",
+    "frames/ws_think_13.webp",
+    "frames/ws_think_14.webp",
+    "frames/ws_think_15.webp"
+   ],
+   "loop": false
+  },
+  "ws_work": {
+   "ms": 4250,
+   "frames": [
+    "frames/ws_work_0.webp",
+    "frames/ws_work_1.webp",
+    "frames/ws_work_2.webp",
+    "frames/ws_work_3.webp",
+    "frames/ws_work_4.webp",
+    "frames/ws_work_5.webp",
+    "frames/ws_work_6.webp",
+    "frames/ws_work_7.webp",
+    "frames/ws_work_8.webp",
+    "frames/ws_work_9.webp",
+    "frames/ws_work_10.webp",
+    "frames/ws_work_11.webp",
+    "frames/ws_work_12.webp",
+    "frames/ws_work_13.webp",
+    "frames/ws_work_14.webp",
+    "frames/ws_work_15.webp"
+   ],
+   "loop": false
+  },
+  "ws_result": {
+   "ms": 4250,
+   "frames": [
+    "frames/ws_result_0.webp",
+    "frames/ws_result_1.webp",
+    "frames/ws_result_2.webp",
+    "frames/ws_result_3.webp",
+    "frames/ws_result_4.webp",
+    "frames/ws_result_5.webp",
+    "frames/ws_result_6.webp",
+    "frames/ws_result_7.webp",
+    "frames/ws_result_8.webp",
+    "frames/ws_result_9.webp",
+    "frames/ws_result_10.webp",
+    "frames/ws_result_11.webp",
+    "frames/ws_result_12.webp",
+    "frames/ws_result_13.webp",
+    "frames/ws_result_14.webp",
+    "frames/ws_result_15.webp"
+   ],
+   "loop": false
+  },
+  "ws_wait": {
+   "ms": 4250,
+   "frames": [
+    "frames/ws_wait_0.webp",
+    "frames/ws_wait_1.webp",
+    "frames/ws_wait_2.webp",
+    "frames/ws_wait_3.webp",
+    "frames/ws_wait_4.webp",
+    "frames/ws_wait_5.webp",
+    "frames/ws_wait_6.webp",
+    "frames/ws_wait_7.webp",
+    "frames/ws_wait_8.webp",
+    "frames/ws_wait_9.webp",
+    "frames/ws_wait_10.webp",
+    "frames/ws_wait_11.webp",
+    "frames/ws_wait_12.webp",
+    "frames/ws_wait_13.webp",
+    "frames/ws_wait_14.webp",
+    "frames/ws_wait_15.webp"
+   ],
+   "loop": false
+  },
+  "ws_ok": {
+   "ms": 4250,
+   "frames": [
+    "frames/ws_ok_0.webp",
+    "frames/ws_ok_1.webp",
+    "frames/ws_ok_2.webp",
+    "frames/ws_ok_3.webp",
+    "frames/ws_ok_4.webp",
+    "frames/ws_ok_5.webp",
+    "frames/ws_ok_6.webp",
+    "frames/ws_ok_7.webp",
+    "frames/ws_ok_8.webp",
+    "frames/ws_ok_9.webp",
+    "frames/ws_ok_10.webp",
+    "frames/ws_ok_11.webp",
+    "frames/ws_ok_12.webp",
+    "frames/ws_ok_13.webp",
+    "frames/ws_ok_14.webp",
+    "frames/ws_ok_15.webp"
+   ],
+   "loop": false
+  },
+  "ws_err": {
+   "ms": 4250,
+   "frames": [
+    "frames/ws_err_0.webp",
+    "frames/ws_err_1.webp",
+    "frames/ws_err_2.webp",
+    "frames/ws_err_3.webp",
+    "frames/ws_err_4.webp",
+    "frames/ws_err_5.webp",
+    "frames/ws_err_6.webp",
+    "frames/ws_err_7.webp",
+    "frames/ws_err_8.webp",
+    "frames/ws_err_9.webp",
+    "frames/ws_err_10.webp",
+    "frames/ws_err_11.webp",
+    "frames/ws_err_12.webp",
+    "frames/ws_err_13.webp"
+   ],
+   "loop": false
+  },
+  "rand_hug": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_hug_0.webp",
+    "frames/rand_hug_1.webp",
+    "frames/rand_hug_2.webp",
+    "frames/rand_hug_3.webp",
+    "frames/rand_hug_4.webp",
+    "frames/rand_hug_5.webp",
+    "frames/rand_hug_6.webp",
+    "frames/rand_hug_7.webp",
+    "frames/rand_hug_8.webp",
+    "frames/rand_hug_9.webp",
+    "frames/rand_hug_10.webp",
+    "frames/rand_hug_11.webp",
+    "frames/rand_hug_12.webp",
+    "frames/rand_hug_13.webp",
+    "frames/rand_hug_14.webp",
+    "frames/rand_hug_15.webp"
+   ],
+   "loop": false
+  },
+  "rand_stretch": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_stretch_0.webp",
+    "frames/rand_stretch_1.webp",
+    "frames/rand_stretch_2.webp",
+    "frames/rand_stretch_3.webp",
+    "frames/rand_stretch_4.webp",
+    "frames/rand_stretch_5.webp",
+    "frames/rand_stretch_6.webp",
+    "frames/rand_stretch_7.webp",
+    "frames/rand_stretch_8.webp",
+    "frames/rand_stretch_9.webp",
+    "frames/rand_stretch_10.webp",
+    "frames/rand_stretch_11.webp",
+    "frames/rand_stretch_12.webp",
+    "frames/rand_stretch_13.webp",
+    "frames/rand_stretch_14.webp",
+    "frames/rand_stretch_15.webp"
+   ],
+   "loop": false
+  },
+  "rand_hum": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_hum_0.webp",
+    "frames/rand_hum_1.webp",
+    "frames/rand_hum_2.webp",
+    "frames/rand_hum_3.webp",
+    "frames/rand_hum_4.webp",
+    "frames/rand_hum_5.webp",
+    "frames/rand_hum_6.webp",
+    "frames/rand_hum_7.webp",
+    "frames/rand_hum_8.webp",
+    "frames/rand_hum_9.webp",
+    "frames/rand_hum_10.webp",
+    "frames/rand_hum_11.webp",
+    "frames/rand_hum_12.webp",
+    "frames/rand_hum_13.webp",
+    "frames/rand_hum_14.webp",
+    "frames/rand_hum_15.webp"
+   ],
+   "loop": false
+  },
+  "rand_mirror": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_mirror_0.webp",
+    "frames/rand_mirror_1.webp",
+    "frames/rand_mirror_2.webp",
+    "frames/rand_mirror_3.webp",
+    "frames/rand_mirror_4.webp",
+    "frames/rand_mirror_5.webp",
+    "frames/rand_mirror_6.webp",
+    "frames/rand_mirror_7.webp",
+    "frames/rand_mirror_8.webp",
+    "frames/rand_mirror_9.webp",
+    "frames/rand_mirror_10.webp",
+    "frames/rand_mirror_11.webp",
+    "frames/rand_mirror_12.webp",
+    "frames/rand_mirror_13.webp",
+    "frames/rand_mirror_14.webp",
+    "frames/rand_mirror_15.webp"
+   ],
+   "loop": false
+  },
+  "rand_wake": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_wake_0.webp",
+    "frames/rand_wake_1.webp",
+    "frames/rand_wake_2.webp",
+    "frames/rand_wake_3.webp",
+    "frames/rand_wake_4.webp",
+    "frames/rand_wake_5.webp",
+    "frames/rand_wake_6.webp",
+    "frames/rand_wake_7.webp",
+    "frames/rand_wake_8.webp",
+    "frames/rand_wake_9.webp",
+    "frames/rand_wake_10.webp",
+    "frames/rand_wake_11.webp",
+    "frames/rand_wake_12.webp",
+    "frames/rand_wake_13.webp",
+    "frames/rand_wake_14.webp",
+    "frames/rand_wake_15.webp"
+   ],
+   "loop": false
+  },
+  "rand_bubble": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_bubble_0.webp",
+    "frames/rand_bubble_1.webp",
+    "frames/rand_bubble_2.webp",
+    "frames/rand_bubble_3.webp",
+    "frames/rand_bubble_4.webp",
+    "frames/rand_bubble_5.webp",
+    "frames/rand_bubble_6.webp",
+    "frames/rand_bubble_7.webp",
+    "frames/rand_bubble_8.webp",
+    "frames/rand_bubble_9.webp",
+    "frames/rand_bubble_10.webp",
+    "frames/rand_bubble_11.webp",
+    "frames/rand_bubble_12.webp",
+    "frames/rand_bubble_13.webp",
+    "frames/rand_bubble_14.webp",
+    "frames/rand_bubble_15.webp"
+   ],
+   "loop": false
+  },
+  "rand_rice": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_rice_0.webp",
+    "frames/rand_rice_1.webp",
+    "frames/rand_rice_2.webp",
+    "frames/rand_rice_3.webp",
+    "frames/rand_rice_4.webp",
+    "frames/rand_rice_5.webp",
+    "frames/rand_rice_6.webp",
+    "frames/rand_rice_7.webp",
+    "frames/rand_rice_8.webp",
+    "frames/rand_rice_9.webp",
+    "frames/rand_rice_10.webp",
+    "frames/rand_rice_11.webp",
+    "frames/rand_rice_12.webp",
+    "frames/rand_rice_13.webp",
+    "frames/rand_rice_14.webp",
+    "frames/rand_rice_15.webp"
+   ],
+   "loop": false
+  },
+  "rand_dance": {
+   "ms": 4250,
+   "frames": [
+    "frames/rand_dance_0.webp",
+    "frames/rand_dance_1.webp",
+    "frames/rand_dance_2.webp",
+    "frames/rand_dance_3.webp",
+    "frames/rand_dance_4.webp",
+    "frames/rand_dance_5.webp",
+    "frames/rand_dance_6.webp",
+    "frames/rand_dance_7.webp",
+    "frames/rand_dance_8.webp",
+    "frames/rand_dance_9.webp",
+    "frames/rand_dance_10.webp",
+    "frames/rand_dance_11.webp",
+    "frames/rand_dance_12.webp",
+    "frames/rand_dance_13.webp",
+    "frames/rand_dance_14.webp",
+    "frames/rand_dance_15.webp"
+   ],
+   "loop": false
   }
+ },
+ "pools": {
+  "idle": [
+   "idle"
+  ],
+  "turn": [
+   "turn"
+  ],
+  "drag": [
+   "drag"
+  ],
+  "clicks": [
+   "click_a",
+   "click_b",
+   "click_c"
+  ],
+  "impacts": [
+   "impact"
+  ],
+  "whisper": [
+   "whisper_a",
+   "whisper_b"
+  ],
+  "sleep": {
+   "start": "sleep_start",
+   "loop": "sleep_loop",
+   "end": "sleep_end"
+  },
+  "workStatus": {
+   "thinking": "ws_think",
+   "working": "ws_work",
+   "result": "ws_result",
+   "waiting": "ws_wait",
+   "success": "ws_ok",
+   "error": "ws_err"
+  },
+  "random": [
+   "rand_hug",
+   "rand_stretch",
+   "rand_hum",
+   "rand_mirror",
+   "rand_wake",
+   "rand_bubble",
+   "rand_rice",
+   "rand_dance"
+  ],
+  "weights": {
+   "idle": 10,
+   "turn": 5,
+   "random": 85
+  }
+ },
+ "lines": {
+  "whisper": [
+   "今天也要慢慢来呀",
+   "有点困…不过还行",
+   "你在忙什么呀",
+   "桌面好干净",
+   "刚刚是不是走神了",
+   "记得喝水哦",
+   "差不多该歇一会儿了",
+   "我在这儿看着呢",
+   "要不要摸摸我"
+  ],
+  "dream": [
+   "Zzz…",
+   "梦到好多泡泡",
+   "再睡五分钟…",
+   "鲸鱼会飞吗…"
+  ],
+  "status": {
+   "thinking": "在想呢…",
+   "working": "动手做…",
+   "result": "整理一下…",
+   "waiting": "等你确认…",
+   "success": "搞定啦",
+   "error": "出错了…"
+  }
+ }
 }

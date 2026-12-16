@@ -2786,6 +2786,16 @@
     <string name="pet_import_sub">一个 zip：pack.json + 序列帧 PNG / WebP</string>
     <string name="pet_credit">内置鲸鱼娘：原案 @上善无形 · 女仆装 @ZipZipPipe（社区二创），仅供个人使用。想换形象就在下面导入自己的宠物包。</string>
     <string name="pet_size">大小</string>
+    <string name="pet_behavior">行为</string>
+    <string name="pet_whisper_on">碎碎念</string>
+    <string name="pet_whisper_sub">每隔几分钟自己嘀咕一句</string>
+    <string name="pet_status_on">状态联动</string>
+    <string name="pet_status_sub">思考时换动作，答完开心一下</string>
+    <string name="pet_physics_on">甩抛与碰撞</string>
+    <string name="pet_physics_sub">拖起来甩出去会飞、会撞边、落地会压扁</string>
+    <string name="pet_physics_note">双击它再往后拽，就是弹弓。</string>
+    <string name="pet_sleep">睡觉</string>
+    <string name="pet_sleep_sub">睡着后不乱动、不碎碎念，点一下叫醒</string>
     <string name="pet_current">当前</string>
     <string name="pet_tool_ok">已换上新桌宠：%1$s（%2$d 帧）</string>
     <string name="pet_tool_done">桌宠：%1$s</string>

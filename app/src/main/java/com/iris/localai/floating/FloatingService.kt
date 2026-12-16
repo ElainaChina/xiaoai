@@ -229,6 +229,22 @@ class FloatingService : Service() {
     private var peekJob: Job? = null
     private var slide: ValueAnimator? = null
 
+    // ---- 桌宠：气泡、物理、碎碎念 ----
+    private var petBubble: TextView? = null
+    private var petBubbleLp: WindowManager.LayoutParams? = null
+    private val petHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var petBubbleHide: Runnable? = null
+    private val samples = ArrayDeque<FloatArray>()
+    private var flying = false
+    private var vx = 0f
+    private var vy = 0f
+    private var lastFlightT = 0L
+    private var lastTapAt = 0L
+    private var dragT0 = 0L
+    private var tapJob: Runnable? = null
+    private var slingArmed = false
+    private var whisperJob: Job? = null
+
     private val container get() = (application as IrisApp).container
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -254,20 +270,112 @@ class FloatingService : Service() {
         scope.launch {
             var wasBusy = container.engine.busy.value != null
             container.engine.busy.collect { r ->
-                val p = bubble as? com.iris.localai.pet.PetView ?: return@collect
+                val p = bubble as? com.iris.localai.pet.PetPlayer ?: return@collect
+                if (!container.pets.statusOn) { wasBusy = r != null; return@collect }
                 val busy = r != null
-                when {
-                    busy -> p.setState(com.iris.localai.pet.PetState.BUSY)
-                    wasBusy -> p.setState(com.iris.localai.pet.PetState.DONE)
-                }
+                p.setBusy(busy)
                 wasBusy = busy
+            }
+        }
+        // 碎碎念：默认 5 分钟一句，睡着 / 没开桌宠 / 屏幕黑着都不说
+        whisperJob?.cancel()
+        whisperJob = scope.launch {
+            while (true) {
+                delay(WHISPER_EVERY_MS)
+                val p = bubble as? com.iris.localai.pet.PetPlayer ?: continue
+                if (!container.pets.whisperOn || p.isSleeping) continue
+                if (!isScreenOn()) continue
+                p.whisper()
             }
         }
     }
 
+    private fun isScreenOn(): Boolean {
+        val pm = getSystemService(android.os.PowerManager::class.java) ?: return true
+        return pm.isInteractive
+    }
+
     /** 出错时桌宠切一下表情（由面板里的 AI 调用失败时喊一声）。 */
     private fun petError() {
-        (bubble as? com.iris.localai.pet.PetView)?.setState(com.iris.localai.pet.PetState.ERROR)
+        (bubble as? com.iris.localai.pet.PetPlayer)?.failed()
+    }
+
+    // ---------------------------------------------------------------- 桌宠气泡（碎碎念 / 状态台词）
+
+    /** 在桌宠头顶冒一句话，[ms] 后自动消失。 */
+    private fun say(text: String, ms: Long = 4_500L) {
+        if (text.isBlank()) return
+        val v = bubble ?: return
+        var tv = petBubble
+        if (tv == null) {
+            tv = TextView(this).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(0xFF23252E.toInt())
+                setPadding(dp(12f), dp(7f), dp(12f), dp(7f))
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(14f).toFloat()
+                    setColor(0xF7FFFFFF.toInt())
+                    setStroke(dp(1f), 0x14000000)
+                }
+                maxLines = 3
+                elevation = dp(4f).toFloat()
+            }
+            val lp = WindowManager.LayoutParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                PixelFormat.TRANSLUCENT,
+            ).apply { gravity = Gravity.TOP or Gravity.START }
+            if (runCatching { wm.addView(tv, lp) }.isFailure) return
+            petBubble = tv
+            petBubbleLp = lp
+        }
+        tv.text = text
+        tv.alpha = 0f
+        tv.measure(
+            View.MeasureSpec.makeMeasureSpec(dp(240f), View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        tv.animate().alpha(1f).setDuration(160).start()
+        placePetBubble()
+        petBubbleHide?.let { petHandler.removeCallbacks(it) }
+        petBubbleHide = Runnable { petBubble?.animate()?.alpha(0f)?.setDuration(200)?.start() }
+        petBubbleHide?.let { petHandler.postDelayed(it, ms) }
+        // 跟着桌宠走（拖动 / 飞行时位置会变）
+        petHandler.removeCallbacks(followBubbleTick)
+        petHandler.post(followBubbleTick)
+    }
+
+    private val followBubbleTick = object : Runnable {
+        override fun run() {
+            if (petBubble == null) return
+            placePetBubble()
+            petHandler.postDelayed(this, 60)
+        }
+    }
+
+    private fun placePetBubble() {
+        val tv = petBubble ?: return
+        val lp = petBubbleLp ?: return
+        if (tv.alpha <= 0.02f) return
+        val sw = resources.displayMetrics.widthPixels
+        val w = tv.measuredWidth.coerceAtLeast(dp(60f))
+        val h = tv.measuredHeight.coerceAtLeast(dp(30f))
+        lp.x = (bubbleLp.x + bubbleLp.width / 2 - w / 2).coerceIn(dp(4f), (sw - w - dp(4f)).coerceAtLeast(dp(4f)))
+        lp.y = (bubbleLp.y - h - dp(6f)).coerceAtLeast(dp(4f))
+        runCatching { wm.updateViewLayout(tv, lp) }
+    }
+
+    private fun removePetBubble() {
+        petHandler.removeCallbacks(followBubbleTick)
+        petBubbleHide?.let { petHandler.removeCallbacks(it) }
+        petBubbleHide = null
+        petBubble?.let { v -> runCatching { wm.removeView(v) } }
+        petBubble = null
+        petBubbleLp = null
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -278,7 +386,10 @@ class FloatingService : Service() {
     }
 
     override fun onDestroy() {
-        (bubble as? com.iris.localai.pet.PetView)?.release()
+        (bubble as? com.iris.localai.pet.PetPlayer)?.release()
+        stopFlight()
+        whisperJob?.cancel()
+        removePetBubble()
         work?.cancel()
         scope.cancel()
         peekJob?.cancel(); slide?.cancel()
@@ -320,8 +431,10 @@ class FloatingService : Service() {
         val petPack = if (container.pets.enabled) container.pets.active() else null
         val size = if (petPack != null) dp(petSizeDp(petPack)) else dp(container.settings.current.floatSize.coerceIn(36, 72).toFloat())
         val v: View = if (petPack != null) {
-            com.iris.localai.pet.PetView(this, container.pets).apply {
+            com.iris.localai.pet.PetPlayer(this, container.pets).apply {
                 bind(petPack, size)
+                onSay = { text -> say(text) }
+                if (container.pets.sleeping) setSleeping(true)
                 alpha = 0f; scaleX = 0.4f; scaleY = 0.4f
                 contentDescription = petPack.name
             }
@@ -352,13 +465,21 @@ class FloatingService : Service() {
                         bubbleLp.x = FloatingLogic.edgeX(dockedLeft, size, w, dp(8f), peek = false); runCatching { wm.updateViewLayout(v, bubbleLp) }
                     }
                     v.animate().alpha(0.95f).scaleX(0.9f).scaleY(0.9f).setDuration(120).start()
-                    (v as? com.iris.localai.pet.PetView)?.start()
-                    downX = e.rawX; downY = e.rawY; startX = bubbleLp.x; startY = bubbleLp.y; moved = false; true
+                    (v as? com.iris.localai.pet.PetPlayer)?.resume()
+                    stopFlight()
+                    downX = e.rawX; downY = e.rawY; startX = bubbleLp.x; startY = bubbleLp.y; moved = false
+                    samples.clear()
+                    dragT0 = android.os.SystemClock.uptimeMillis()
+                    samples.addLast(floatArrayOf(e.rawX, e.rawY, 0f))
+                    true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     val dx = e.rawX - downX; val dy = e.rawY - downY
                     if (!moved && abs(dx) + abs(dy) > dp(6f)) { moved = true; showDismiss() }
                     if (moved) {
+                        samples.addLast(floatArrayOf(e.rawX, e.rawY, (android.os.SystemClock.uptimeMillis() - dragT0).toFloat()))
+                        while (samples.size > 16) samples.removeFirst()
+                        (v as? com.iris.localai.pet.PetPlayer)?.setDragging(true)
                         bubbleLp.x = startX + dx.toInt(); bubbleLp.y = startY + dy.toInt(); runCatching { wm.updateViewLayout(v, bubbleLp) }
                         follow(FloatingLogic.dockLeft(bubbleLp.x, size, resources.displayMetrics.widthPixels))
                         updateDismiss(bubbleLp.x + size / 2f, bubbleLp.y + size / 2f)
@@ -367,19 +488,55 @@ class FloatingService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     v.animate().scaleX(1f).scaleY(1f).setInterpolator(OvershootInterpolator(2.4f)).setDuration(260).start()
-                    if (!moved) { if (e.actionMasked == MotionEvent.ACTION_UP) togglePanel() else schedulePeek() }
-                    else {
+                    val pet = v as? com.iris.localai.pet.PetPlayer
+                    if (!moved) {
+                        if (e.actionMasked != MotionEvent.ACTION_UP) { schedulePeek() }
+                        else if (pet != null && container.pets.sleeping) {
+                            container.pets.sleeping = false
+                            pet.setSleeping(false)
+                            say("唔…我醒了", 2_500)
+                            schedulePeek()
+                        } else if (pet != null) {
+                            // 单击 = 点一下回应（240ms 后再开面板，给双击留位置）；双击 = 弹弓蓄力
+                            val now = System.currentTimeMillis()
+                            if (now - lastTapAt < 300L) {
+                                lastTapAt = 0L
+                                tapJob?.let { petHandler.removeCallbacks(it) }
+                                tapJob = null
+                                slingArmed = true
+                                pet.squash(0.10f)
+                                say("拉住我往后拽，松手就弹出去", 2_600)
+                            } else {
+                                lastTapAt = now
+                                pet.tapped()
+                                pet.squash()
+                                tapJob?.let { petHandler.removeCallbacks(it) }
+                                val open = Runnable { if (!slingArmed) togglePanel() }
+                                tapJob = open
+                                petHandler.postDelayed(open, 240L)
+                            }
+                        } else togglePanel()
+                    } else {
                         val hit = dismissHit(bubbleLp.x + size / 2f, bubbleLp.y + size / 2f)
                         hideDismiss()
                         if (hit) { closeAll(); return@setOnTouchListener true }
                         val w = resources.displayMetrics.widthPixels
                         dockedLeft = FloatingLogic.dockLeft(bubbleLp.x, size, w)
+                        pet?.setDragging(false)
+                        val wasSling = slingArmed
+                        slingArmed = false
                         // Beta2：手动半隐——把小球往屏幕外推出 1/4 以上再松手，立即贴边半隐
                         if (FloatingLogic.pushedOut(bubbleLp.x, size, w)) {
                             peekJob?.cancel()
                             slideTo(FloatingLogic.edgeX(dockedLeft, size, w, dp(8f), peek = true), 260L)
                             v.animate().alpha(0.6f).setDuration(260).start()
-                        } else slideTo(FloatingLogic.edgeX(dockedLeft, size, w, dp(8f), peek = false), 320L) { schedulePeek() }
+                            (pet)?.pause()
+                        } else if (pet != null && container.pets.physicsOn) {
+                            val f = if (wasSling) floatArrayOf((downX - e.rawX) * 3.4f, (downY - e.rawY) * 3.4f)
+                                    else releaseVelocity()
+                            val speed = Math.hypot(f[0].toDouble(), f[1].toDouble()).toFloat()
+                            if (speed > 650f) startFlight(f[0].coerceIn(-6000f, 6000f), f[1].coerceIn(-6000f, 6000f)) else settle(w)
+                        } else settle(w)
                     }
                     true
                 }
@@ -396,7 +553,7 @@ class FloatingService : Service() {
             container.settings.settings.collect { st ->
                 val b = bubble ?: return@collect
                 // 桌宠形态下大小由宠物包 / 桌宠设置决定，这里只管小球
-                if (b is com.iris.localai.pet.PetView) return@collect
+                if (b is com.iris.localai.pet.PetPlayer) return@collect
                 val px = dp(st.floatSize.coerceIn(36, 72).toFloat())
                 // 3.5.1 第 4 包：换配色 / 深浅色时小球底色跟着换
                 (b.background as? GradientDrawable)?.setColor(bubbleFill())
@@ -407,6 +564,93 @@ class FloatingService : Service() {
                     runCatching { wm.updateViewLayout(b, bubbleLp) }
                     schedulePeek()
                 }
+            }
+        }
+    }
+
+
+    // ---------------------------------------------------------------- 桌宠物理
+
+    /** 松手：落到最近的一边并安排半隐。 */
+    private fun settle(w: Int) {
+        slideTo(FloatingLogic.edgeX(dockedLeft, bubbleLp.width, w, dp(8f), peek = false), 320L) { schedulePeek() }
+    }
+
+    /** 用手指最后 100ms 的位移估速度（px/s）。 */
+    private fun releaseVelocity(): FloatArray {
+        if (samples.size < 2) return floatArrayOf(0f, 0f)
+        val last = samples.last()
+        var first = samples.first()
+        for (s in samples) {
+            if (last[2] - s[2] <= 110f) { first = s; break }
+        }
+        val dt = ((last[2] - first[2]).coerceAtLeast(16f)) / 1000f
+        return floatArrayOf((last[0] - first[0]) / dt, (last[1] - first[1]) / dt)
+    }
+
+    private fun startFlight(v0x: Float, v0y: Float) {
+        flying = true
+        vx = v0x
+        vy = v0y
+        lastFlightT = android.os.SystemClock.uptimeMillis()
+        petHandler.removeCallbacks(flightTick)
+        petHandler.post(flightTick)
+    }
+
+    private fun stopFlight() {
+        flying = false
+        petHandler.removeCallbacks(flightTick)
+    }
+
+    /** 甩出去以后的抛物线：重力往下、撞四边弹回、落地摩擦。 */
+    private val flightTick = object : Runnable {
+        override fun run() {
+            if (!flying) return
+            val v = bubble ?: run { stopFlight(); return }
+            val now = android.os.SystemClock.uptimeMillis()
+            val dt = ((now - lastFlightT).coerceIn(1L, 40L)) / 1000f
+            lastFlightT = now
+            val dm = resources.displayMetrics
+            val maxX = (dm.widthPixels - bubbleLp.width).coerceAtLeast(0)
+            val maxY = (dm.heightPixels - bubbleLp.height).coerceAtLeast(0)
+            vy += dm.heightPixels * 1.6f * dt
+            vx *= (1f - 0.6f * dt)
+            bubbleLp.x = (bubbleLp.x + (vx * dt).toInt()).coerceIn(0, maxX)
+            bubbleLp.y = (bubbleLp.y + (vy * dt).toInt()).coerceIn(0, maxY)
+            var hit = false
+            if (bubbleLp.x <= 0 || bubbleLp.x >= maxX) { vx = -vx * 0.78f; hit = true }
+            if (bubbleLp.y <= 0 && vy < 0) { vy = -vy * 0.78f; hit = true }
+            if (bubbleLp.y >= maxY) {
+                if (Math.abs(vy) > dm.heightPixels * 0.30f) { vy = -vy * 0.78f; hit = true }
+                else { vy = 0f; vx *= 0.88f }
+            }
+            if (hit) {
+                val p = bubble as? com.iris.localai.pet.PetPlayer
+                p?.impact()
+                p?.squash(0.20f)
+                haptic()
+            }
+            runCatching { wm.updateViewLayout(v, bubbleLp) }
+            dockedLeft = bubbleLp.x + bubbleLp.width / 2f < dm.widthPixels / 2f
+            val atBottom = bubbleLp.y >= maxY - 1
+            if (atBottom && Math.abs(vx) < 130f && Math.abs(vy) < 130f) {
+                stopFlight()
+                (bubble as? com.iris.localai.pet.PetPlayer)?.squash(0.12f)
+                settle(dm.widthPixels)
+                return
+            }
+            petHandler.postDelayed(this, 16L)
+        }
+    }
+
+    private fun haptic() {
+        if (!container.pets.physicsOn) return
+        runCatching {
+            val vib = getSystemService(android.os.Vibrator::class.java) ?: return
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                vib.vibrate(android.os.VibrationEffect.createOneShot(16L, 90))
+            } else {
+                @Suppress("DEPRECATION") vib.vibrate(16L)
             }
         }
     }
@@ -438,7 +682,7 @@ class FloatingService : Service() {
             slideTo(FloatingLogic.edgeX(dockedLeft, size, resources.displayMetrics.widthPixels, dp(8f), peek = true), 380L)
             bubble?.animate()?.alpha(0.6f)?.setDuration(380)?.start()
             // 贴边半隐时桌宠不画帧（省电），手指按下去再继续
-            (bubble as? com.iris.localai.pet.PetView)?.stop()
+            (bubble as? com.iris.localai.pet.PetPlayer)?.pause()
         }
     }
 
@@ -1003,7 +1247,7 @@ class FloatingService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).putExtra(QuickNav.EXTRA, QuickNav.TOOLBOX).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(this, 1, Intent(this, FloatingService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
         val n = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_iris_mark)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setContentTitle(I18n.s(R.string.v30_floating))
             .setContentText(I18n.s(R.string.v30_fl_notif2))
             .setContentIntent(open)
@@ -1023,6 +1267,8 @@ class FloatingService : Service() {
         private const val CHANNEL = "floating"
         private const val NOTIF_ID = 3001
         private const val ACTION_STOP = "iris.floating.stop"
+        /** 碎碎念周期：5 分钟一句（照 dsh-pet 的 eventsRefreshSec.whisper = 300）。 */
+        private const val WHISPER_EVERY_MS = 300_000L
         private val _running = MutableStateFlow(false)
         val running: StateFlow<Boolean> = _running.asStateFlow()
 

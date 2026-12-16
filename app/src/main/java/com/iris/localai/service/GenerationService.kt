@@ -151,7 +151,7 @@ class GenerationService : LifecycleService() {
         )
         val live = LiveUpdate.supported(android.os.Build.VERSION.SDK_INT)
         val b = NotificationCompat.Builder(this, CHANNEL_PROGRESS)
-            .setSmallIcon(R.drawable.ic_stat_iris)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -191,7 +191,7 @@ class GenerationService : LifecycleService() {
 
     private fun done(j: GenerationMonitor.Job): Notification =
         NotificationCompat.Builder(this, CHANNEL_DONE)
-            .setSmallIcon(R.drawable.ic_stat_iris)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setContentTitle(if (j.stopped) I18n.s(R.string.service_96131e) else I18n.s(R.string.service_9937df))
             .setContentText(GenerationText.done(j.title, j.chars))
             .setAutoCancel(true)

@@ -183,6 +183,10 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
     var activePack by remember { mutableStateOf(pets.active()) }
     var petSize by remember { mutableStateOf(pets.sizeDp.takeIf { it > 0 } ?: (pets.active()?.sizeDp ?: 112)) }
     var petError by remember { mutableStateOf<String?>(null) }
+    var whisperOn by remember { mutableStateOf(pets.whisperOn) }
+    var sleeping by remember { mutableStateOf(pets.sleeping) }
+    var statusOn by remember { mutableStateOf(pets.statusOn) }
+    var physicsOn by remember { mutableStateOf(pets.physicsOn) }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
 
@@ -273,6 +277,27 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
                 if (FloatingService.running.value) FloatingService.restart(ctx)
             }
         }
+
+        SectionTitle(I18n.s(R.string.pet_behavior))
+        SettingsGroup {
+            SwitchRow(I18n.s(R.string.pet_whisper_on), whisperOn, subtitle = I18n.s(R.string.pet_whisper_sub), icon = IrisIcons.Chat) { on ->
+                whisperOn = on; pets.whisperOn = on
+            }
+            Divider()
+            SwitchRow(I18n.s(R.string.pet_status_on), statusOn, subtitle = I18n.s(R.string.pet_status_sub), icon = IrisIcons.Spark) { on ->
+                statusOn = on; pets.statusOn = on
+            }
+            Divider()
+            SwitchRow(I18n.s(R.string.pet_physics_on), physicsOn, subtitle = I18n.s(R.string.pet_physics_sub), icon = IrisIcons.Send) { on ->
+                physicsOn = on; pets.physicsOn = on
+            }
+            Divider()
+            SwitchRow(I18n.s(R.string.pet_sleep), sleeping, subtitle = I18n.s(R.string.pet_sleep_sub), icon = IrisIcons.Clock) { on ->
+                sleeping = on; pets.sleeping = on
+                if (FloatingService.running.value) FloatingService.restart(ctx)
+            }
+        }
+        GroupFootnote(I18n.s(R.string.pet_physics_note))
     }
 
     SectionTitle(I18n.s(R.string.pet_more))

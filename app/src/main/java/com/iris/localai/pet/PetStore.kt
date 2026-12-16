@@ -19,7 +19,8 @@ class PetStore(context: Context) {
     private val root = File(ctx.filesDir, "pets")
     private val prefs = ctx.getSharedPreferences("xiaoai_pet", Context.MODE_PRIVATE)
 
-    private val cache = object : LruCache<String, Bitmap>(6 * 1024 * 1024) {
+    // 一帧 225×248 解码后约 220 KB；16 MB 够装一整段动画，切段时不至于每帧都重新解磁盘
+    private val cache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -30,6 +31,26 @@ class PetStore(context: Context) {
     var activeId: String
         get() = prefs.getString("active", "") ?: ""
         set(v) = prefs.edit().putString("active", v).apply()
+
+    /** 碎碎念：自己每隔几分钟冒一句话。 */
+    var whisperOn: Boolean
+        get() = prefs.getBoolean("whisper", true)
+        set(v) = prefs.edit().putBoolean("whisper", v).apply()
+
+    /** 睡着：不掷骰、不碎碎念、不播状态。 */
+    var sleeping: Boolean
+        get() = prefs.getBoolean("sleeping", false)
+        set(v) = prefs.edit().putBoolean("sleeping", v).apply()
+
+    /** 物理手感：甩抛、撞边反弹、落地挤压。 */
+    var physicsOn: Boolean
+        get() = prefs.getBoolean("physics", true)
+        set(v) = prefs.edit().putBoolean("physics", v).apply()
+
+    /** 状态联动：忙 / 成功 / 出错时换动作。 */
+    var statusOn: Boolean
+        get() = prefs.getBoolean("status", true)
+        set(v) = prefs.edit().putBoolean("status", v).apply()
 
     /** 屏幕上的高度（dp）；0 = 用宠物包自带的值。 */
     var sizeDp: Int
@@ -99,11 +120,7 @@ class PetStore(context: Context) {
             val pack = PetPack.parse(JSONObject(packFile.readText()), builtin = false)
                 ?: throw IllegalArgumentException("pack.json 格式不对")
             // 帧图要对得上
-            pack.states.forEach { (_, frames) ->
-                frames.forEach { f ->
-                    require(File(packDir, f).isFile) { "缺少帧图：$f" }
-                }
-            }
+            pack.allFrames().forEach { f -> require(File(packDir, f).isFile) { "缺少帧图：$f" } }
             sameAs(pack, packDir)
         } finally {
             tmp.deleteRecursively()
@@ -118,9 +135,7 @@ class PetStore(context: Context) {
         val packDir = packFile.parentFile ?: throw IllegalArgumentException("宠物包结构不对")
         val pack = PetPack.parse(JSONObject(packFile.readText()), builtin = false)
             ?: throw IllegalArgumentException("pack.json 格式不对")
-        pack.states.forEach { (_, frames) ->
-            frames.forEach { f -> require(File(packDir, f).isFile) { "缺少帧图：$f" } }
-        }
+        pack.allFrames().forEach { f -> require(File(packDir, f).isFile) { "缺少帧图：$f" } }
         sameAs(pack, packDir)
     }
 

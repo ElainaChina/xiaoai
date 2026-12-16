@@ -123,7 +123,7 @@ class ApiService : LifecycleService() {
         )
         val port = (application as IrisApp).container.settings.current.apiPort
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_iris)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setContentTitle(getString(R.string.api_notification_title))
             .setContentText(getString(R.string.api_notification_text, port))
             .setOngoing(true)

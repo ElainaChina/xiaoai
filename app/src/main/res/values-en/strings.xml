@@ -2783,6 +2783,16 @@
     <string name="pet_import_sub">A zip: pack.json + numbered PNG / WebP frames</string>
     <string name="pet_credit">Built-in 鲸鱼娘: design @上善无形 · maid outfit @ZipZipPipe (fan art), personal use only. Import your own pack below to change the look.</string>
     <string name="pet_size">Size</string>
+    <string name="pet_behavior">Behavior</string>
+    <string name="pet_whisper_on">Muttering</string>
+    <string name="pet_whisper_sub">Says something to itself every few minutes</string>
+    <string name="pet_status_on">Follow work status</string>
+    <string name="pet_status_sub">Changes pose while thinking, cheers when done</string>
+    <string name="pet_physics_on">Throw &amp; bounce</string>
+    <string name="pet_physics_sub">Fling it and it flies, bumps the edges, squashes on landing</string>
+    <string name="pet_physics_note">Double-tap, then drag back to use it as a slingshot.</string>
+    <string name="pet_sleep">Sleep</string>
+    <string name="pet_sleep_sub">Stays still and quiet; tap to wake</string>
     <string name="pet_current">Current</string>
     <string name="pet_tool_ok">New desk pet installed: %1$s (%2$d frames)</string>
     <string name="pet_tool_done">Desk pet: %1$s</string>

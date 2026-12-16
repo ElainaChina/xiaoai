@@ -219,7 +219,7 @@ class ImageGenJobService : LifecycleService() {
             runCatching { return liveUpdate(title, text, chip, step, total, stop, focus, j?.startedAt) }
         }
         val b = NotificationCompat.Builder(this, CHANNEL_PROGRESS)
-            .setSmallIcon(R.drawable.ic_stat_iris)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
@@ -242,7 +242,7 @@ class ImageGenJobService : LifecycleService() {
         else style.setProgressIndeterminate(true)
         val extras = Bundle().apply { putBoolean(LiveUpdate.EXTRA_REQUEST_PROMOTED_ONGOING, true); focus?.let { putAll(it) } }
         return Notification.Builder(this, CHANNEL_PROGRESS)
-            .setSmallIcon(R.drawable.ic_stat_iris)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(openIntent())
@@ -264,7 +264,7 @@ class ImageGenJobService : LifecycleService() {
     private fun done(j: TaskProgress.Task): Notification {
         val ok = j.result != null
         val b = NotificationCompat.Builder(this, CHANNEL_DONE)
-            .setSmallIcon(R.drawable.ic_stat_iris)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setContentTitle(I18n.s(when { ok -> R.string.ig271_n_done; j.stopped -> R.string.ig271_n_stopped; else -> R.string.ig271_n_failed }))
             .setContentText(if (ok) j.subtitle else (j.error ?: j.subtitle))
             .setAutoCancel(true)

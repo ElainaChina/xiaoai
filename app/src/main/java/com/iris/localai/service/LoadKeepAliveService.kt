@@ -68,7 +68,7 @@ class LoadKeepAliveService : LifecycleService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_iris)
+            .setSmallIcon(R.drawable.ic_stat_xiaoai)
             .setContentTitle(LoadKeepAliveText.TITLE)
             .setContentText(LoadKeepAliveText.text(l?.model?.displayName, l?.backend?.label))
             .setOngoing(true)
