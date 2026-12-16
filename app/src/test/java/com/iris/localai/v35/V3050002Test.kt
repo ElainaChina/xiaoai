@@ -113,7 +113,7 @@ class V3050002Test {
     @Test fun aboutPageWordmarkOnly() {
         val about = src("ui/settings/SettingsScreens.kt").substringAfter("private fun AboutHeroCard()").substringBefore("\n@Composable")
         assertFalse(about.contains("ic_iris_mark"))
-        assertTrue(about.contains("R.drawable.iridis_wordmark_ink") && about.contains("rotationY = spin.value"))
+        assertTrue(about.contains("FontWeight.Black") && about.contains("rotationY = spin.value"))
         assertEquals(1, Regex("rotationY = spin.value").findAll(about).count())
     }
 }

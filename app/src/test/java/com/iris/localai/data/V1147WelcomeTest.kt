@@ -43,7 +43,7 @@ class V1147WelcomeTest {
         assertTrue(src.contains("WelcomeText.START"))
         assertTrue(src.contains("WelcomeText.DISCLAIMER"))
         assertTrue(src.contains("c.textTertiary"))
-        assertTrue(src.contains("R.drawable.iridis_wordmark_ink") && src.contains("R.drawable.iridis_wordmark_accent"))
+        assertTrue(src.contains("\"小艾\"") && src.contains("FontWeight.Black"))
         assertTrue(src.contains("R.drawable.ic_iris_mark"))
         assertTrue(src.contains("IrisIcons."))
     }

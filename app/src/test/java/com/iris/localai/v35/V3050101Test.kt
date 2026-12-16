@@ -191,9 +191,8 @@ class V3050101Test {
         assertTrue(parts.contains("R.drawable.ic_iris_mark_lm")); assertFalse(parts.contains("IridisBrand.MARK"))
         val welcome = src("ui/welcome/WelcomeScreen.kt")
         assertTrue(welcome.contains("R.drawable.ic_iris_mark_lm")); assertFalse(welcome.contains("IridisBrand.MARK"))
-        // 字标彩色 I 同一渐变
-        val wm = res("drawable/iridis_wordmark_accent.xml")
-        assertTrue(wm.contains("#FF5B6FF5") && wm.contains("#FF1FA8E8")); assertFalse(wm.contains("5660F0"))
+        // 1.0.0：字标改为文字，上游 wordmark 矢量已移除
+        assertFalse(java.io.File("app/src/main/res/drawable/iridis_wordmark_accent.xml").exists())
     }
 
     @Test fun handoffTracksLiveTarget() {
