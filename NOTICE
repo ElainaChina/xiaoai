@@ -1,0 +1,28 @@
+小艾 (XiaoAi) —— 二次开发版
+Copyright 2026 ElainaChina
+
+本仓库是基于 IRIDIS 3.6.4（https://github.com/WWRJ3321/IRIDIS ，Apache-2.0）
+改造的独立发行版，与上游作者无隶属关系，也不代表官方 IRIDIS。
+
+相对上游的改动：
+- applicationId 改为 com.xiaoai.app（可与上游版本共存安装），应用名改为「小艾」
+- 更新检查、关于页链接、反馈入口指向本仓库 https://github.com/ElainaChina/xiaoai
+- 桌面图标与开屏字标换为自有素材，移除上游 wordmark 与 QQ 群二维码
+- 版本号重新起算（1.0.0 / versionCode 10000），发布流程改为 GitHub Actions 签名构建
+
+上游原始声明如下（依 Apache-2.0 第 4 条保留）：
+
+------------------------------------------------------------
+IRIDIS (IRIS LocalAI)
+Copyright 2024-2026 The IRIDIS Authors
+
+This product includes software developed by third parties; see THIRD_PARTY_NOTICES.md and app/src/main/assets/licenses/.
+
+Trademarks: "IRIDIS" and the IRIDIS logo are names and marks of the IRIDIS Authors.
+The Apache License 2.0 does not grant permission to use them (Section 6). Forks and
+redistributions must not present themselves as the official IRIDIS app; the official
+builds are published only at https://github.com/WWRJ3321/IRIDIS/releases and in the
+project's QQ group.
+------------------------------------------------------------
+
+本发行版已按要求改名并更换图标，不以 IRIDIS 名义发布，也不使用上游名称与标志。

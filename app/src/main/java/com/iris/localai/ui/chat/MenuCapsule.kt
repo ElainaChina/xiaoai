@@ -1,0 +1,372 @@
+package com.iris.localai.ui.chat
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.DriveFileRenameOutline
+import androidx.compose.material.icons.outlined.IosShare
+import androidx.compose.material.icons.outlined.Menu
+import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import com.iris.localai.I18n
+import com.iris.localai.R
+import com.iris.localai.ui.components.glassSurface
+import com.iris.localai.ui.components.largeSurface
+import com.iris.localai.ui.components.pressScale
+import com.iris.localai.ui.components.pressTint
+import com.iris.localai.ui.feedback.FeedbackEvent
+import com.iris.localai.ui.feedback.rememberIrisFeedback
+import com.iris.localai.ui.components.GlassTokens
+import com.iris.localai.ui.motion.IrisMotion
+import com.iris.localai.ui.theme.AccentFill
+import com.iris.localai.ui.theme.Iris
+import com.iris.localai.ui.theme.IrisDimens
+import com.iris.localai.ui.theme.IrisElevation
+import com.iris.localai.ui.theme.IrisType
+import com.iris.localai.ui.theme.LocalReduceMotion
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * 3.5.2（I-048）：☰ 下拉胶囊的界面状态。[open] = 胶囊在；[holding] = 手指还按在 ☰ 上（按住下拖模式）；
+ * [hovered] = 手指正停在哪一行（-1 = 没有）。各行的根坐标边界由胶囊自己登记，按钮的手势读它判断高亮。
+ */
+internal class MenuCapsuleState {
+    var open by mutableStateOf(false)
+    var holding by mutableStateOf(false)
+    var hovered by mutableIntStateOf(-1)
+    var everHovered = false
+    /** ☰ 按钮在根坐标里的位置（胶囊从这里掉下来）。 */
+    var anchor by mutableStateOf(Rect.Zero)
+    internal val rows = HashMap<Int, Rect>()
+    /** 竖条内容的完整高度（像素），展开动画按它插值。 */
+    var contentH by mutableIntStateOf(0)
+    internal var left = 0f
+    internal var right = 0f
+    var entries: List<MenuCapsule.Entry> = emptyList()
+
+    fun openHolding() { open = true; holding = true; hovered = -1; everHovered = false }
+    fun close() { open = false; holding = false; hovered = -1; everHovered = false }
+
+    /** 手指（根坐标）移到这里：返回新的高亮行（变了才变）。 */
+    fun hover(p: Offset): Int {
+        val n = entries.size
+        val tops = FloatArray(n) { rows[it]?.top ?: Float.NaN }
+        val bottoms = FloatArray(n) { rows[it]?.bottom ?: Float.NaN }
+        val enabled = BooleanArray(n) { entries[it].enabled }
+        val h = MenuCapsule.hit(p.x, p.y, left, right, tops, bottoms, enabled)
+        if (h >= 0) everHovered = true
+        hovered = h
+        return h
+    }
+}
+
+/**
+ * ☰ 按钮（外观同 [com.iris.localai.ui.components.FloatingIconButton]）：点一下 = [onTap]（开侧边栏）；
+ * 长按、或按住往下拖超过 touchSlop = 掉出胶囊（震一下），手指不松继续往下滑，滑过哪项高亮（轻震）、松手执行。
+ */
+@Composable
+internal fun MenuCapsuleButton(
+    state: MenuCapsuleState,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp,
+    iconSize: androidx.compose.ui.unit.Dp,
+    onTap: () -> Unit,
+    onPick: (MenuCapsule.Entry) -> Unit,
+) {
+    val c = Iris.colors
+    val interaction = remember { MutableInteractionSource() }
+    val haptic = rememberIrisFeedback()
+    val coords = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val tap by rememberUpdatedState(onTap)
+    val pick by rememberUpdatedState(onPick)
+    val longLabel = I18n.s(R.string.cap352_title)
+    Box(
+        modifier
+            .size(size)
+            .onGloballyPositioned { coords[0] = it; state.anchor = it.boundsInRoot() }
+            .pressScale(interaction, GlassTokens.PRESS_SCALE)
+            .glassSurface(CircleShape)
+            .pressTint(interaction, CircleShape)
+            .semantics {
+                role = Role.Button
+                onClick(label = contentDescription) { tap(); true }
+                onLongClick(label = longLabel) { state.open = true; state.holding = false; true }
+            }
+            .pointerInput(Unit) {
+                val slop = viewConfiguration.touchSlop
+                val lpt = viewConfiguration.longPressTimeoutMillis
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val p = PressInteraction.Press(down.position)
+                    interaction.tryEmit(p)
+                    // 0 = 点按，1 = 放弃，2 = 往下拖出胶囊；null = 长按到时
+                    val early = withTimeoutOrNull(lpt) {
+                        var r = -1
+                        while (r < 0) {
+                            val ev = awaitPointerEvent()
+                            val ch = ev.changes.firstOrNull { it.id == down.id }
+                            r = when {
+                                ch == null -> 1
+                                !ch.pressed -> { ch.consume(); 0 }
+                                else -> {
+                                    val d = ch.position - down.position
+                                    when {
+                                        MenuCapsule.opensByDrag(d.x, d.y, slop) -> { ch.consume(); 2 }
+                                        MenuCapsule.opensHistory(d.x, d.y, slop) -> { ch.consume(); 3 }
+                                        MenuCapsule.abandons(d.x, d.y, slop) -> 1
+                                        else -> -1
+                                    }
+                                }
+                            }
+                        }
+                        r
+                    }
+                    when (early) {
+                        0 -> { interaction.tryEmit(PressInteraction.Release(p)); tap(); return@awaitEachGesture }
+                        1 -> { interaction.tryEmit(PressInteraction.Cancel(p)); return@awaitEachGesture }
+                        // 3.5.7：往右拖 = 开聊天记录（同点一下）
+                        3 -> { interaction.tryEmit(PressInteraction.Cancel(p)); haptic.perform(FeedbackEvent.TICK); tap(); return@awaitEachGesture }
+                    }
+                    interaction.tryEmit(PressInteraction.Cancel(p))
+                    haptic.perform(FeedbackEvent.LONG_PRESS)
+                    state.openHolding()
+                    try {
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                            ch.consume()
+                            val cd = coords[0]
+                            if (cd != null && cd.isAttached) {
+                                val before = state.hovered
+                                val now = state.hover(cd.localToRoot(ch.position))
+                                if (now != before && now >= 0) haptic.perform(FeedbackEvent.TICK)
+                            }
+                            if (!ch.pressed) {
+                                val h = state.hovered
+                                when (MenuCapsule.onRelease(h, state.everHovered)) {
+                                    MenuCapsule.Release.EXECUTE -> { val e = state.entries.getOrNull(h); state.close(); if (e != null) pick(e) }
+                                    MenuCapsule.Release.CLOSE -> state.close()
+                                    MenuCapsule.Release.STAY_OPEN -> { state.holding = false; state.hovered = -1 }
+                                }
+                                break
+                            }
+                        }
+                    } finally {
+                        // 手势被系统取消：留在点选模式
+                        if (state.holding) { state.holding = false; state.hovered = -1 }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Icons.Outlined.Menu, contentDescription, tint = c.text, modifier = Modifier.size(iconSize))
+    }
+}
+
+/**
+ * 胶囊浮层（根 Box 覆盖层，盖住整个对话页）：背后轻压暗、点外面收起；胶囊从 ☰ 下方弹性展开（关动画时直接出现）。
+ * 颜色跟当前日夜 / 风格 / 配色：底 = 侧栏便当格卡片色，高亮 = 当前主题主色（[AccentFill]，白字够清楚）。
+ */
+@Composable
+internal fun MenuCapsuleOverlay(
+    state: MenuCapsuleState,
+    entries: List<MenuCapsule.Entry>,
+    incognito: Boolean,
+    onPick: (MenuCapsule.Entry) -> Unit,
+) {
+    state.entries = entries
+    val c = Iris.colors
+    val reduce = LocalReduceMotion.current
+    val bento = bentoColors()
+    val accent = Color(AccentFill.onWhite(bento.accent.toArgb().toLong() and 0xFFFFFFFFL))
+    val p = remember { Animatable(0f) }
+    LaunchedEffect(state.open, reduce) {
+        val target = if (state.open) 1f else 0f
+        if (reduce) p.snapTo(target)
+        else p.animateTo(target, if (state.open) IrisMotion.Bouncy.float() else IrisMotion.Smooth.float())
+    }
+    androidx.activity.compose.BackHandler(enabled = state.open) { state.close() }
+    if (!state.open && p.value <= 0f) return
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val widthPx = with(density) { MenuCapsule.WIDTH_DP.dp.toPx() }
+    val gapPx = with(density) { MenuCapsule.GAP_DP.dp.toPx() }
+    val marginPx = with(density) { IrisDimens.screenMargin.toPx() }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { origin = it.positionInRoot() }) {
+        // 背后轻压暗 + 点外面收起（只在打开时接触摸）
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = p.value.coerceIn(0f, 1f) }
+                .background(Color.Black.copy(alpha = if (c.isDark) MenuCapsule.DIM_DARK else MenuCapsule.DIM_LIGHT))
+                .then(
+                    if (state.open && !state.holding) Modifier.pointerInput(Unit) {
+                        awaitEachGesture { awaitFirstDown(requireUnconsumed = false).consume(); state.close() }
+                    } else Modifier,
+                ),
+        )
+        val a = state.anchor
+        // 3.5.5：窄条对准 ☰ 正下方（居中）
+        val leftRoot = (a.center.x - widthPx / 2f).coerceAtLeast(origin.x + marginPx * 0.5f)
+        val topRoot = a.bottom + gapPx
+        state.left = leftRoot; state.right = leftRoot + widthPx
+        // 3.6.3（RJ 12-14「应该像模型那些胶囊一样延展出来，而不是凭空出现」）：
+        // 不再整块缩放淡入，而是从 ☰ 按钮本身「长」出来——位置、宽高、圆角都从按钮插值到竖条，内容裁在里面、后半程渐显。
+        val v = p.value
+        val lin = v.coerceIn(0f, 1f)
+        val left = a.left + (leftRoot - a.left) * lin
+        val top = a.top + (topRoot - a.top) * lin
+        val w = (a.width + (widthPx - a.width) * v).coerceAtLeast(1f)
+        val fullH = state.contentH.toFloat().takeIf { it > 0f } ?: (a.height * 4f)
+        val h = (a.height + (fullH - a.height) * v).coerceAtLeast(1f)
+        val btnR = minOf(a.width, a.height) / 2f
+        val radius = btnR + (with(density) { MenuCapsule.RADIUS_DP.dp.toPx() } - btnR) * lin
+        val shape = RoundedCornerShape(with(density) { radius.toDp() })
+        Box(
+            Modifier
+                .offset { IntOffset((left - origin.x).toInt(), (top - origin.y).toInt()) }
+                .size(with(density) { w.toDp() }, with(density) { h.toDp() })
+                .largeSurface(shape, IrisElevation.menu)
+                .background(bento.card, shape)
+                .clip(shape),
+        ) {
+        Column(
+            Modifier
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
+                .width(MenuCapsule.WIDTH_DP.dp)
+                .onSizeChanged { state.contentH = it.height }
+                .graphicsLayer { alpha = ((p.value - 0.3f) / 0.7f).coerceIn(0f, 1f) }
+                .padding(MenuCapsule.PAD_DP.dp),
+        ) {
+            entries.forEachIndexed { i, e ->
+                if (MenuCapsule.dividerBefore(entries, i)) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp).height(1.dp).background(c.outline.copy(alpha = 0.5f)))
+                }
+                CapsuleRow(
+                    e, incognito, highlighted = state.hovered == i, accent = accent,
+                    modifier = Modifier.onGloballyPositioned { state.rows[i] = it.boundsInRoot() },
+                    onClick = { if (state.open && !state.holding && e.enabled) { state.close(); onPick(e) } },
+                )
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun CapsuleRow(
+    e: MenuCapsule.Entry,
+    incognito: Boolean,
+    highlighted: Boolean,
+    accent: Color,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    val c = Iris.colors
+    val (icon, label) = when (e.kind) {
+        MenuCapsule.Kind.INCOGNITO -> Icons.Outlined.VisibilityOff to I18n.s(if (incognito) R.string.cap352_incog_off else R.string.cap352_incog_on)
+        MenuCapsule.Kind.EXPORT -> Icons.Outlined.IosShare to I18n.s(R.string.cap352_export)
+        MenuCapsule.Kind.RENAME -> Icons.Outlined.DriveFileRenameOutline to I18n.s(R.string.cap352_rename)
+        MenuCapsule.Kind.DELETE -> Icons.Outlined.DeleteOutline to I18n.s(R.string.cap352_delete)
+        // 3.5.7：工具图标 / 名称与侧栏便当格同一套（IrisIcons + DrawerNavText），风格一致
+        MenuCapsule.Kind.IMAGE_GEN -> com.iris.localai.ui.icons.IrisIcons.Image to DrawerNavText.IMAGEGEN
+        MenuCapsule.Kind.TOOLBOX -> com.iris.localai.ui.icons.IrisIcons.Tool to DrawerNavText.TOOLBOX
+        MenuCapsule.Kind.FILES -> com.iris.localai.ui.icons.IrisIcons.Folder to DrawerNavText.FILES
+        MenuCapsule.Kind.SETTINGS -> com.iris.localai.ui.icons.IrisIcons.Settings to DrawerNavText.SETTINGS
+    }
+    val base = when {
+        !e.enabled -> c.textTertiary.copy(alpha = 0.5f)
+        e.kind == MenuCapsule.Kind.DELETE -> c.danger
+        e.kind == MenuCapsule.Kind.INCOGNITO && incognito -> accent
+        else -> c.text
+    }
+    val fg = if (highlighted) Color.White else base
+    Row(
+        modifier
+            .fillMaxWidth()
+            .height(MenuCapsule.ROW_DP.dp)
+            .clip(RoundedCornerShape((MenuCapsule.ROW_DP / 2).dp))
+            .background(if (highlighted) (if (e.kind == MenuCapsule.Kind.DELETE) c.danger else accent) else Color.Transparent)
+            .clickable(enabled = e.enabled, onClick = onClick)
+            .semantics { contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        // 3.5.5（RJ）：只留图标，一条窄条
+        Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
+    }
+}
+
+/** 无痕模式时顶栏下方的明显标识：一枚强调色胶囊「无痕模式 · 不保存记录」，点一下关闭无痕。 */
+@Composable
+internal fun IncognitoBadge(modifier: Modifier = Modifier, onClose: () -> Unit) {
+    val bento = bentoColors()
+    val accent = Color(AccentFill.onWhite(bento.accent.toArgb().toLong() and 0xFFFFFFFFL))
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(accent)
+            .clickable(onClickLabel = I18n.s(R.string.cap352_incog_off), onClick = onClose)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.VisibilityOff, null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(I18n.s(R.string.cap352_badge), style = IrisType.caption, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

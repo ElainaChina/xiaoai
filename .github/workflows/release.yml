@@ -1,0 +1,84 @@
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+    branches: ["main"]
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install SDK / NDK
+        # third_party/mnn (预编译 libMNN.a) 用 NDK r30 编译，r27c 链接会报 __hash_memory 未定义，
+        # 所以这里跟上游 CI 一样装 r30 并通过 local.properties 的 ndk.path 指过去。
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          NDKV=$("$SDKM" --list 2>/dev/null | grep -o 'ndk;30\.[0-9.]*' | sort -V | tail -1)
+          echo "using $NDKV"; test -n "$NDKV"
+          yes | "$SDKM" "platforms;android-36" "build-tools;35.0.0" "$NDKV" > /dev/null
+          echo "ndk.path=$ANDROID_HOME/ndk/${NDKV#ndk;}" >> local.properties
+
+      - name: Fetch third-party deps
+        run: sh scripts/fetch-deps.sh
+
+      - name: Configure signing
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_B64"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > release.jks
+          cat > keystore.properties <<EOF
+          storeFile=release.jks
+          storePassword=$STORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          keytool -list -keystore release.jks -storepass "$STORE_PASSWORD" > /dev/null
+
+      - name: Build signed APK (full)
+        run: ./gradlew --no-daemon assembleFullRelease
+
+      - name: Collect artifacts
+        run: |
+          NAME="xiaoai-$(date +%Y%m%d)-${{ github.run_number }}-full.apk"
+          mkdir -p out
+          cp app/build/outputs/apk/full/release/*.apk "out/$NAME"
+          echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
+          ls -lh out
+
+      - name: Verify signature and package
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --print-certs "out/$APK_NAME" | head -20
+          "$BT/aapt2" dump badging "out/$APK_NAME" | head -5
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xiaoai-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Publish release (tags only)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*.apk
+          body: |
+            小艾 Android 签名安装包（full 版本：GGUF + MNN + LiteRT 三引擎）。
+            签名指纹与密钥库请自行留存，密钥丢失将无法覆盖升级。
