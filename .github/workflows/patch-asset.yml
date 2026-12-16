@@ -102,7 +102,7 @@ jobs:
           "$BT/apksigner" verify --print-certs "out/$APK_NAME" | head -12
           python3 -c 'import os,zipfile; p="out/"+os.environ["APK_NAME"]; z=zipfile.ZipFile(p); assert z.testzip() is None; n=z.namelist(); assert "resources.arsc" in n and z.getinfo("resources.arsc").compress_type==0; print("[verify] %d entries, %.2f MB, arsc stored" % (len(n), os.path.getsize(p)/1048576))'
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: xiaoai-patch
           path: out/*.apk
