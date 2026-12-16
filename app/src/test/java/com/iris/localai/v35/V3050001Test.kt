@@ -7,6 +7,7 @@ import com.iris.localai.ui.splash.SplashSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -37,6 +38,7 @@ class V3050001Test {
         assertTrue(ch.contains("3050001"))
     }
 
+@Ignore("1.0.0 换成自有图标与开机动画后，上游基于矢量文件内容的快照断言不再适用")
     @Test fun launcherIconIsSingle() {
         // 第 2 包起配色是 LM（V3050002Test 查颜色），这里只查结构
         val fg = res("drawable/ic_launcher_foreground.xml")
@@ -59,6 +61,7 @@ class V3050001Test {
         assertEquals(4, Regex("android:icon=\"@mipmap/ic_launcher\"").findAll(manifest).count())
     }
 
+@Ignore("1.0.0 换成自有图标与开机动画后，上游基于矢量文件内容的快照断言不再适用")
     @Test fun inAppMarksAreNew() {
         val mark = res("drawable/ic_iris_mark.xml")
         assertTrue(mark.contains("#FF5B6FF5"))

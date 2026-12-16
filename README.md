@@ -6,7 +6,7 @@
 改名为「小艾」、使用独立包名与签名，作为个人 AI 工作平台维护。上游版权与商标声明见 [NOTICE](NOTICE)。
 
 - 包名：`com.xiaoai.app`（与上游 IRIDIS 可共存安装）
-- 版本：1.0.0（versionCode 10000）
+- 版本：1.0.1（versionCode 10001）
 - 签名：自有 keystore，密钥不入库，由 GitHub Actions Secrets 注入
 
 ## 功能
@@ -69,11 +69,13 @@ JDK 17 · Android SDK 36 · NDK r30（full 版需与预编译 MNN 一致）· CM
 ## 与上游的差异
 
 - 应用名、桌面图标、开屏字标、关于页为自有品牌；上游 wordmark 与 QQ 群二维码已移除
+- 开机动画换成自有视频 `app/src/main/res/raw/splash_intro.mp4`（点击跳过、静音；设置里的开屏开关仍可关掉它）
 - 检查更新指向本仓库 Releases，不会把官方 APK 当作「新版本」
 - 包名、版本号重新起算，签名独立
 
-待办：开屏标志的路径动画仍沿用上游几何（`ui/splash/SplashSpec.kt` 内的 pathData），
-后续替换为自有标志后需要同步改这一段的分片路径与延迟表。
+待办：`ui/splash/IridisSplash.kt` / `SplashSpec.kt` 是上游的开屏动画，已停用并加 @Deprecated 标注，
+确认新开机动画稳定后可以整段删除（连带 `SplashHandoff` 的飞入交接逻辑）。
+上游若干「矢量文件内容」快照单测（图标/字标）在 1.0.0 换素材后加了 @Ignore。
 
 ## 交流
 

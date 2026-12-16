@@ -39,8 +39,8 @@ android {
         applicationId = "com.xiaoai.app"
         minSdk = 31
         targetSdk = 35
-        versionCode = 10000
-        versionName = "1.0.0"
+        versionCode = 10001
+        versionName = "1.0.1"
 
         ndk { abiFilters += "arm64-v8a" }
         if (prebuiltNative == null) externalNativeBuild {
@@ -145,7 +145,7 @@ android {
 
     androidResources {
         // Model/voice files are never compressed in assets.
-        noCompress += listOf("onnx", "bin")
+        noCompress += listOf("onnx", "bin", "mp4")
     }
 
     testOptions {

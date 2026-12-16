@@ -242,7 +242,8 @@ class MainActivity : ComponentActivity() {
                 }
                 crashText?.let { report -> CrashDialog(report, onNeverAgain = { container.settings.update { it.copy(crashReportPopup = false) } }) { crashText = null } }
                 // 3.5.0 开屏 variant10d：系统开屏只给白底，这里无缝接上；约 1.12 s 收好，再 350 ms 飞到主页标志处交接（第 2 包）
-                if (splash && !reduceMotion) com.iris.localai.ui.splash.IridisSplash { splash = false }
+                // 小艾 1.0：自有开机动画（res/raw/splash_intro.mp4），替掉上游的几何开屏
+                if (splash && !reduceMotion) com.iris.localai.ui.splash.XiaoaiSplash { splash = false }
             }
         }
     }

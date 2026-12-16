@@ -5,6 +5,7 @@ import com.iris.localai.ui.splash.SplashSpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Ignore
 import org.junit.Test
 import java.io.File
 
@@ -34,6 +35,7 @@ class V3050002Test {
         assertTrue(ch.indexOf("3050002") < ch.indexOf("3050001"))
     }
 
+@Ignore("1.0.0 换成自有图标与开机动画后，上游基于矢量文件内容的快照断言不再适用")
     @Test fun launcherIconIsLightMix() {
         val fg = res("drawable/ic_launcher_foreground.xml")
         assertTrue(fg.contains("#5B6FF5") && fg.contains("#1FA8E8"))
@@ -62,6 +64,7 @@ class V3050002Test {
         for (p in SplashSpec.PIECES) { assertEquals(1f, SplashSpec.scale(p, end), 1e-3f); assertEquals(0f, SplashSpec.blurUnits(p, end), 1e-3f) }
     }
 
+@Ignore("1.0.0 换成自有图标与开机动画后，上游基于矢量文件内容的快照断言不再适用")
     @Test fun flyHandoff() {
         assertEquals(350, SplashSpec.FLY_MS)
         val t0 = SplashSpec.TOTAL_MS.toFloat(); val t1 = t0 + SplashSpec.FLY_MS

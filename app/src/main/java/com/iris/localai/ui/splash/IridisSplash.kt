@@ -64,6 +64,7 @@ object SplashHandoff {
  * 模糊用 RenderEffect（安卓 12+）；拿不到时（旧机）不模糊，其余动作照常。
  */
 @Composable
+@Deprecated("小艾 1.0 起改用 res/raw/splash_intro.mp4（XiaoaiSplash），此动画只作参考保留")
 fun IridisSplash(onFinished: () -> Unit) {
     val done by rememberUpdatedState(onFinished)
     var ms by remember { mutableFloatStateOf(0f) }
