@@ -43,7 +43,9 @@ class PetView(context: Context, private val store: PetStore) : FrameLayout(conte
     fun bind(newPack: PetPack, sizePx: Int) {
         pack = newPack
         intervalMs = (1000 / newPack.fps.coerceIn(1, 24)).toLong()
-        layoutParams = layoutParams?.apply { width = sizePx; height = sizePx }
+        // 窗口大小由 FloatingService 的 WindowManager.LayoutParams 决定，这里只跟随；
+        // 还没 addView 时 layoutParams 为 null，不能硬塞（会 NPE：Layout parameters cannot be null）
+        layoutParams?.let { it.width = sizePx; it.height = sizePx }
         state = PetState.IDLE
         index = 0
         frames = newPack.frames(PetState.IDLE)
@@ -110,8 +112,7 @@ class PetView(context: Context, private val store: PetStore) : FrameLayout(conte
         val p = pack ?: return
         val name = frames.getOrNull(index) ?: return
         val bmp: Bitmap? = store.frame(p, name)
-        image.setImageBitmap(bmp)
-        // 没有帧时给个占位，避免整块空白看不见宠物
-        if (bmp == null) visibility = View.GONE else visibility = View.VISIBLE
+        // 读不到这一帧就保持上一帧，绝不把整个桌宠藏掉（藏了就点不到了）
+        if (bmp != null) image.setImageBitmap(bmp)
     }
 }
