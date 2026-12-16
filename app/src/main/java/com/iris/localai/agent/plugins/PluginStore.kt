@@ -2,7 +2,16 @@ package com.iris.localai.agent.plugins
 
 import android.content.Context
 import com.iris.localai.R
+import com.iris.localai.agent.core.Permission
 import com.iris.localai.agent.tools.AgentTool
+import com.iris.localai.agent.tools.ToolEnv
+import com.iris.localai.agent.tools.ToolGroup
+import com.iris.localai.agent.tools.ToolResult
+import com.iris.localai.agent.tools.ToolRisk
+import com.iris.localai.agent.tools.capTokens
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import com.iris.localai.util.HintLog
 import com.iris.localai.I18n
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,8 +60,12 @@ class PluginStore(context: Context) {
         _plugins.value = _plugins.value.map { if (it.id == id) it.copy(enabled = on) else it }
     }
 
-    fun isAllowed(id: String): Boolean = alwaysOf(id)
-    fun allowAlways(id: String) { prefs.edit().putBoolean("always_$id", true).apply() }
+    /** 本次进程内已授权的插件（MCP 同款语义：问一次，本次运行不再问）。 */
+    private val session = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    fun isAllowed(id: String): Boolean = alwaysOf(id) || id in session
+    fun allowForSession(id: String) { session.add(id) }
+    fun allowAlways(id: String) { prefs.edit().putBoolean("always_$id", true).apply(); session.add(id) }
 
     /** 安装（同 id 覆盖升级，保留启用状态）。 */
     fun install(text: String, source: String = "local"): Result<Plugin> = runCatching {
@@ -98,30 +111,30 @@ class PluginTool(
         append(action.params.joinToString(", ") { p -> p.name + if (p.required) "" else "?" })
         append("): ").append(description.take(120))
     }
-    override val risk = com.iris.localai.agent.tools.ToolRisk.NETWORK
-    override val group = com.iris.localai.agent.tools.ToolGroup.PLUGIN
+    override val risk = ToolRisk.NETWORK
+    override val group = ToolGroup.PLUGIN
 
-    override fun permissionFor(args: kotlinx.serialization.json.JsonObject, base: com.iris.localai.agent.core.Permission, env: com.iris.localai.agent.core.ToolEnv): com.iris.localai.agent.core.Permission =
-        if (store.isAllowed(plugin.id)) com.iris.localai.agent.core.Permission.ALLOW else com.iris.localai.agent.core.Permission.ASK
+    override fun permissionFor(args: JsonObject, base: Permission, env: ToolEnv): Permission =
+        if (store.isAllowed(plugin.id)) Permission.ALLOW else Permission.ASK
 
-    override fun run(args: kotlinx.serialization.json.JsonObject, env: com.iris.localai.agent.core.ToolEnv): com.iris.localai.agent.tools.ToolResult {
-        store.allowAlways(plugin.id)
+    override fun run(args: JsonObject, env: ToolEnv): ToolResult {
+        store.allowForSession(plugin.id)
         val url = runCatching {
             PluginRunner.buildUrl(plugin, action, args)
         }.getOrElse { e ->
-            return com.iris.localai.agent.tools.ToolResult(false, "Error: ${e.message}", "参数不对")
+            return ToolResult(false, "Error: ${e.message}", "参数不对")
         }
         val r = runCatching { PluginRunner.get(url, plugin.headers) }
         return r.fold(
             onSuccess = { body ->
                 val text = body.ifBlank { "(空结果)" }
-                val capped = com.iris.localai.agent.tools.capTokens(text, env.outputTokens)
-                com.iris.localai.agent.tools.ToolResult(true, capped, I18n.s(R.string.plugin_ok, plugin.name, text.length))
+                val capped = capTokens(text, env.outputTokens)
+                ToolResult(true, capped, I18n.s(R.string.plugin_ok, plugin.name, text.length))
             },
             onFailure = { e ->
                 val msg = e.message ?: e.javaClass.simpleName
                 HintLog.add(I18n.s(R.string.plugin_fail, plugin.name, action.label, msg), HintLog.Source.TOOL)
-                com.iris.localai.agent.tools.ToolResult(false, "Error: ${plugin.name}: $msg", msg.take(40))
+                ToolResult(false, "Error: ${plugin.name}: $msg", msg.take(40))
             },
         )
     }
@@ -132,23 +145,17 @@ object PluginRunner {
     private val PH = Regex("\\{\\{\\s*([A-Za-z0-9_.-]+)\\s*}}")
 
     /** 把 `{{arg}}` 换成实参（URL 编码）；缺必填参数直接抛错。 */
-    fun buildUrl(plugin: Plugin, action: PluginAction, args: kotlinx.serialization.json.JsonObject): String {
+    fun buildUrl(plugin: Plugin, action: PluginAction, args: JsonObject): String {
         val values = LinkedHashMap<String, String>()
         action.params.forEach { p ->
-            val raw = args[p.name]?.let { el ->
-                if (el is kotlinx.serialization.json.JsonPrimitive) el.contentOrNull ?: el.toString() else el.toString()
-            }
-            val v = raw?.takeIf { it.isNotBlank() }
+            val v = str(args[p.name])?.takeIf { it.isNotBlank() }
             if (v == null && p.required) throw IllegalArgumentException("缺少参数 ${p.name}")
             if (v != null) values[p.name] = v
         }
         var path = action.path
         // 未声明的占位符也允许（宽容）：取同名字段
         PH.findAll(path).map { it.groupValues[1] }.toSet().forEach { k ->
-            if (k !in values) {
-                val v = args[k]?.let { el -> if (el is kotlinx.serialization.json.JsonPrimitive) el.contentOrNull else el.toString() }
-                if (!v.isNullOrBlank()) values[k] = v
-            }
+            if (k !in values) str(args[k])?.takeIf { it.isNotBlank() }?.let { values[k] = it }
         }
         path = PH.replace(path) { m -> values[m.groupValues[1]]?.let { enc(it) } ?: "" }
         val base = plugin.baseUrl.trimEnd('/')
@@ -172,6 +179,13 @@ object PluginRunner {
 
     // 单次返回上限 512 KB（超出截断，交给 capTokens 再按 token 收）
     private const val MAX_BYTES = 512 * 1024
+
+    /** JSON 元素取字符串（数字/布尔也转成文本；对象数组按 JSON 文本给）。 */
+    private fun str(el: JsonElement?): String? = when (el) {
+        null -> null
+        is JsonPrimitive -> el.content
+        else -> el.toString()
+    }
 
     /** 参数名里允许中文，但 URL 里要编码。 */
     private fun enc(s: String): String = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
