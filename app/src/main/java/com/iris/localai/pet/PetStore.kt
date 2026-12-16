@@ -104,7 +104,7 @@ class PetStore(context: Context) {
                     require(File(packDir, f).isFile) { "缺少帧图：$f" }
                 }
             }
-            return sameAs(pack, packDir)
+            sameAs(pack, packDir)
         } finally {
             tmp.deleteRecursively()
         }
