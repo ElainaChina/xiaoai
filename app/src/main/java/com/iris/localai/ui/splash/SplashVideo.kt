@@ -27,7 +27,7 @@ import com.iris.localai.R
 /**
  * 小艾 startup intro: full-screen playback of `res/raw/splash_intro.mp4`, then hand over to the app.
  *
- * - 声音跟随系统媒体音量（USAGE_MEDIA）：不自己改音量，系统静音 / 媒体音量为 0 时自动不出声
+ * - 声音跟随系统媒体音量（USAGE_MEDIA）：媒体音量为 0 时静音，其余按系统音量播放
  * - tap anywhere or wait for the clip to end; playback errors also finish immediately so a
  *   broken/unsupported clip can never trap the user on a black screen
  * - `reduceMotion` users never get here: MainActivity keeps its `!reduceMotion` guard
@@ -62,10 +62,10 @@ fun XiaoaiSplash(onFinished: () -> Unit) {
                     setVideoURI(Uri.parse("android.resource://${ctx.packageName}/${R.raw.splash_intro}"))
                     setOnPreparedListener { mp ->
                         mp.isLooping = false
+                        // 只认系统媒体音量这一档：媒体音量为 0 时静音，其余情况按系统音量播放。
+                        // 不看 ringerMode —— 响铃/静音模式管的是铃声和通知，媒体照样能出声。
                         val am = ctx.getSystemService(Context.AUDIO_SERVICE) as AudioManager
-                        val silent = am.ringerMode == AudioManager.RINGER_MODE_SILENT ||
-                            am.getStreamVolume(AudioManager.STREAM_MUSIC) <= 0
-                        val gain = if (silent) 0f else 1f
+                        val gain = if (am.getStreamVolume(AudioManager.STREAM_MUSIC) <= 0) 0f else 1f
                         mp.setVolume(gain, gain)
                         start()
                     }
