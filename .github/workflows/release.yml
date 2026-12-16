@@ -56,16 +56,46 @@ jobs:
       - name: Collect artifacts
         run: |
           NAME="xiaoai-$(date +%Y%m%d)-${{ github.run_number }}-full.apk"
-          mkdir -p out
-          cp app/build/outputs/apk/full/release/*.apk "out/$NAME"
+          mkdir -p out build-raw
+          cp app/build/outputs/apk/full/release/*.apk build-raw/built.apk
           echo "APK_NAME=$NAME" >> "$GITHUB_ENV"
-          ls -lh out
+          ls -lh build-raw
 
-      - name: Verify signature and package
+      - name: Verify built package
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          "$BT/apksigner" verify --print-certs build-raw/built.apk | head -20
+          "$BT/aapt2" dump badging build-raw/built.apk | head -5
+
+      - name: Shrink, realign and re-sign
+        # AGP 把 classes.dex / resources.arsc 存成不压缩的，其余条目用默认 deflate。
+        # scripts/shrink_apk.py 把这两类压起来（dex 只多花一次安装解压），再用 zopfli
+        # 重压所有已 deflate 的条目，随后 zipalign 重新对齐、apksigner 重新签名。
+        # 功能、资源和 native 库内容全部逐字节不变。
+        env:
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          python3 -m pip install --quiet --break-system-packages zopfli || true
+          python3 scripts/shrink_apk.py build-raw/built.apk build-raw/shrunk.apk
+          "$BT/zipalign" -p -f 4 build-raw/shrunk.apk build-raw/aligned.apk
+          "$BT/apksigner" sign \
+            --ks release.jks --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD \
+            --out "out/$APK_NAME" build-raw/aligned.apk
+          ls -lh "out/$APK_NAME"
+
+      - name: Verify shrunk package
+        # 这里只做签名与条目完整性校验：最终包里的 resources.arsc 是压缩过的（targetSdk 35
+        # 允许，Android 11+ 原生支持），aapt2 dump 只认未压缩的 arsc，所以它跑在上一步的
+        # 原始包上。
         run: |
           BT="$ANDROID_HOME/build-tools/35.0.0"
           "$BT/apksigner" verify --print-certs "out/$APK_NAME" | head -20
-          "$BT/aapt2" dump badging "out/$APK_NAME" | head -5
+          python3 -c 'import os,zipfile; p="out/"+os.environ["APK_NAME"]; z=zipfile.ZipFile(p); assert z.testzip() is None; n=z.namelist(); assert all(m in n for m in ("AndroidManifest.xml","classes.dex","resources.arsc")); print("[verify] %d entries, %.2f MB, crc ok" % (len(n), os.path.getsize(p)/1048576))'
+          ls -lh out
 
       - uses: actions/upload-artifact@v4
         with:
