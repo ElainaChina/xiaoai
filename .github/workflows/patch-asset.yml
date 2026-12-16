@@ -88,7 +88,9 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           printf '%s' "$KEYSTORE_B64" | base64 -d > release.jks
-          NAME="xiaoai-$(date +%Y%m%d)-${{ github.run_number }}-patch.apk"
+          # 沿用基线 APK 的名字，只把 -full 换成 -patch，方便一眼看出是同一条产线
+          NAME=$(basename "$BASE" | sed "s/-full\.apk$/-patch.apk/")
+          [ "$NAME" != "$(basename "$BASE")" ] || NAME="$(basename "$BASE" .apk)-patch.apk"
           "$BT/zipalign" -p -f 4 work/patched.apk work/aligned.apk
           "$BT/apksigner" sign \
             --ks release.jks --ks-key-alias "$KEY_ALIAS" \

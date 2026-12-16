@@ -34,7 +34,7 @@ CI（推荐，产物自动签名）：
 - push 到 `main`，或在 Actions 里手动 `workflow_dispatch`，或在 `v*` 标签上发布
 - 产物：`xiaoai-<日期>-<构建号>-full.apk`，同时作为 Actions artifact 上传
 - 只换资源（片头视频、图标、assets）时不要走完整构建：手动触发 `patch-asset` workflow，
-  它在上一次发布的 APK 上替换单个条目 → `zipalign` → 重新签名，约 2 分钟出包
+  它在上一次发布的 APK 上替换单个条目 → `zipalign` → 重新签名，**约 40 秒**出包
 - 完整构建带三级缓存（`third_party`/`app/libs`、Gradle、zopfli 压缩结果），第二次起
   zopfli 只重压真正变了的条目
 - 构建后会自动跑 `scripts/shrink_apk.py`：把 AGP 存成不压缩的 `classes.dex` 压起来，
