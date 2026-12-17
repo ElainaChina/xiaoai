@@ -1,5 +1,5 @@
 {
- "format": 2,
+ "format": 3,
  "id": "shenshen",
  "name": "鲸鱼娘",
  "version": "2.0.0",
@@ -9,7 +9,11 @@
  "size": 112,
  "clips": {
   "idle": {
+   "type": "default",
+   "mode": "normal",
+   "phase": "loop",
    "ms": 10000,
+   "loop": true,
    "frames": [
     "frames/idle_0.webp",
     "frames/idle_1.webp",
@@ -35,11 +39,14 @@
     "frames/idle_21.webp",
     "frames/idle_22.webp",
     "frames/idle_23.webp"
-   ],
-   "loop": true
+   ]
   },
   "turn": {
+   "type": "state1",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/turn_0.webp",
     "frames/turn_1.webp",
@@ -57,11 +64,14 @@
     "frames/turn_13.webp",
     "frames/turn_14.webp",
     "frames/turn_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "drag": {
+   "type": "raised_static",
+   "mode": "normal",
+   "phase": "loop",
    "ms": 10000,
+   "loop": true,
    "frames": [
     "frames/drag_0.webp",
     "frames/drag_1.webp",
@@ -73,11 +83,14 @@
     "frames/drag_7.webp",
     "frames/drag_8.webp",
     "frames/drag_9.webp"
-   ],
-   "loop": true
+   ]
   },
   "click_a": {
+   "type": "touch_head",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/click_a_0.webp",
     "frames/click_a_1.webp",
@@ -95,11 +108,14 @@
     "frames/click_a_13.webp",
     "frames/click_a_14.webp",
     "frames/click_a_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "click_b": {
+   "type": "touch_body",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/click_b_0.webp",
     "frames/click_b_1.webp",
@@ -117,11 +133,14 @@
     "frames/click_b_13.webp",
     "frames/click_b_14.webp",
     "frames/click_b_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "click_c": {
+   "type": "touch_body",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/click_c_0.webp",
     "frames/click_c_1.webp",
@@ -139,11 +158,14 @@
     "frames/click_c_13.webp",
     "frames/click_c_14.webp",
     "frames/click_c_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "impact": {
+   "type": "impact",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/impact_0.webp",
     "frames/impact_1.webp",
@@ -161,11 +183,14 @@
     "frames/impact_13.webp",
     "frames/impact_14.webp",
     "frames/impact_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "whisper_a": {
+   "type": "say",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/whisper_a_0.webp",
     "frames/whisper_a_1.webp",
@@ -183,11 +208,14 @@
     "frames/whisper_a_13.webp",
     "frames/whisper_a_14.webp",
     "frames/whisper_a_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "whisper_b": {
+   "type": "say",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/whisper_b_0.webp",
     "frames/whisper_b_1.webp",
@@ -205,11 +233,14 @@
     "frames/whisper_b_13.webp",
     "frames/whisper_b_14.webp",
     "frames/whisper_b_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "sleep_start": {
+   "type": "sleep",
+   "mode": "normal",
+   "phase": "start",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/sleep_start_0.webp",
     "frames/sleep_start_1.webp",
@@ -227,11 +258,14 @@
     "frames/sleep_start_13.webp",
     "frames/sleep_start_14.webp",
     "frames/sleep_start_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "sleep_loop": {
+   "type": "sleep",
+   "mode": "normal",
+   "phase": "loop",
    "ms": 10000,
+   "loop": true,
    "frames": [
     "frames/sleep_loop_0.webp",
     "frames/sleep_loop_1.webp",
@@ -245,11 +279,14 @@
     "frames/sleep_loop_9.webp",
     "frames/sleep_loop_10.webp",
     "frames/sleep_loop_11.webp"
-   ],
-   "loop": true
+   ]
   },
   "sleep_end": {
+   "type": "sleep",
+   "mode": "normal",
+   "phase": "end",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/sleep_end_0.webp",
     "frames/sleep_end_1.webp",
@@ -267,11 +304,14 @@
     "frames/sleep_end_13.webp",
     "frames/sleep_end_14.webp",
     "frames/sleep_end_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "ws_think": {
+   "type": "work",
+   "mode": "busy",
+   "phase": "loop",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/ws_think_0.webp",
     "frames/ws_think_1.webp",
@@ -289,11 +329,14 @@
     "frames/ws_think_13.webp",
     "frames/ws_think_14.webp",
     "frames/ws_think_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "ws_work": {
+   "type": "work",
+   "mode": "busy",
+   "phase": "loop",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/ws_work_0.webp",
     "frames/ws_work_1.webp",
@@ -311,11 +354,14 @@
     "frames/ws_work_13.webp",
     "frames/ws_work_14.webp",
     "frames/ws_work_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "ws_result": {
+   "type": "work",
+   "mode": "busy",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/ws_result_0.webp",
     "frames/ws_result_1.webp",
@@ -333,11 +379,14 @@
     "frames/ws_result_13.webp",
     "frames/ws_result_14.webp",
     "frames/ws_result_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "ws_wait": {
+   "type": "work",
+   "mode": "busy",
+   "phase": "loop",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/ws_wait_0.webp",
     "frames/ws_wait_1.webp",
@@ -355,11 +404,14 @@
     "frames/ws_wait_13.webp",
     "frames/ws_wait_14.webp",
     "frames/ws_wait_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "ws_ok": {
+   "type": "happy",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/ws_ok_0.webp",
     "frames/ws_ok_1.webp",
@@ -377,11 +429,14 @@
     "frames/ws_ok_13.webp",
     "frames/ws_ok_14.webp",
     "frames/ws_ok_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "ws_err": {
+   "type": "sad",
+   "mode": "error",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/ws_err_0.webp",
     "frames/ws_err_1.webp",
@@ -397,11 +452,14 @@
     "frames/ws_err_11.webp",
     "frames/ws_err_12.webp",
     "frames/ws_err_13.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_hug": {
+   "type": "idel",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_hug_0.webp",
     "frames/rand_hug_1.webp",
@@ -419,11 +477,14 @@
     "frames/rand_hug_13.webp",
     "frames/rand_hug_14.webp",
     "frames/rand_hug_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_stretch": {
+   "type": "idel",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_stretch_0.webp",
     "frames/rand_stretch_1.webp",
@@ -441,11 +502,14 @@
     "frames/rand_stretch_13.webp",
     "frames/rand_stretch_14.webp",
     "frames/rand_stretch_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_hum": {
+   "type": "state2",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_hum_0.webp",
     "frames/rand_hum_1.webp",
@@ -463,11 +527,14 @@
     "frames/rand_hum_13.webp",
     "frames/rand_hum_14.webp",
     "frames/rand_hum_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_mirror": {
+   "type": "idel",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_mirror_0.webp",
     "frames/rand_mirror_1.webp",
@@ -485,11 +552,14 @@
     "frames/rand_mirror_13.webp",
     "frames/rand_mirror_14.webp",
     "frames/rand_mirror_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_wake": {
+   "type": "state2",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_wake_0.webp",
     "frames/rand_wake_1.webp",
@@ -507,11 +577,14 @@
     "frames/rand_wake_13.webp",
     "frames/rand_wake_14.webp",
     "frames/rand_wake_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_bubble": {
+   "type": "idel",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_bubble_0.webp",
     "frames/rand_bubble_1.webp",
@@ -529,11 +602,14 @@
     "frames/rand_bubble_13.webp",
     "frames/rand_bubble_14.webp",
     "frames/rand_bubble_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_rice": {
+   "type": "idel",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_rice_0.webp",
     "frames/rand_rice_1.webp",
@@ -551,11 +627,14 @@
     "frames/rand_rice_13.webp",
     "frames/rand_rice_14.webp",
     "frames/rand_rice_15.webp"
-   ],
-   "loop": false
+   ]
   },
   "rand_dance": {
+   "type": "state2",
+   "mode": "normal",
+   "phase": "single",
    "ms": 4250,
+   "loop": false,
    "frames": [
     "frames/rand_dance_0.webp",
     "frames/rand_dance_1.webp",
@@ -573,8 +652,7 @@
     "frames/rand_dance_13.webp",
     "frames/rand_dance_14.webp",
     "frames/rand_dance_15.webp"
-   ],
-   "loop": false
+   ]
   }
  },
  "pools": {
@@ -623,9 +701,11 @@
    "rand_dance"
   ],
   "weights": {
-   "idle": 10,
-   "turn": 5,
-   "random": 85
+   "default": 30,
+   "idel": 32,
+   "state1": 8,
+   "state2": 8,
+   "move": 16
   }
  },
  "lines": {
@@ -652,7 +732,8 @@
    "result": "整理一下…",
    "waiting": "等你确认…",
    "success": "搞定啦",
-   "error": "出错了…"
+   "error": "出错了…",
+   "stroke": "唔……再摸一下"
   }
  }
 }

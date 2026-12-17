@@ -2803,4 +2803,6 @@
     <string name="pet_ai_copied">Copied — paste it in the chat</string>
     <string name="pet_ai_note">The agent follows the built-in make-pet skill: writes pack.json, prepares frames, calls install_pet. Delete it below to go back to 鲸鱼娘.</string>
     <string name="pet_more">More</string>
+    <string name="pet_roam_on">Wander</string>
+    <string name="pet_roam_sub">Drift around the screen when nobody is watching</string>
 </resources>

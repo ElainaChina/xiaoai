@@ -33,6 +33,13 @@ data class PetClip(
     val ms: Int,
     val frames: List<String>,
     val loop: Boolean = false,
+    /** 动作类别（v3）：default / idel / state1 / state2 / move / touch_head / touch_body /
+     *  raised_static / sleep / work / say / impact / happy / sad。空 = 老包，只能按池子抽。 */
+    val type: String = "",
+    /** 状态（v3）：normal / busy / error。空 = 不分状态。 */
+    val mode: String = "",
+    /** 段（v3）：single / start / loop / end。空 = 单段。 */
+    val phase: String = "",
 ) {
     /** 每帧间隔，夹在 55–400ms：太平滑没意义，太慢像卡住。 */
     val stepMs: Long get() = (ms.toLong() / frames.size.coerceAtLeast(1)).coerceIn(55L, 400L)
@@ -61,6 +68,30 @@ data class PetPack(
 ) {
     fun clip(name: String): PetClip? = clips[name]
 
+    /** 这个包认不认某种动作类别（v3 才有）。 */
+    fun hasType(type: String): Boolean = clips.values.any { it.type == type }
+
+    /**
+     * 按「类别 + 状态 + 段」抽一段。
+     *
+     * 状态优先级：正是这个状态 → normal / 不分状态 → 任意。这样同一个动作在忙、出错、
+     * 平时可以各用一套素材，缺的那档自动退回通用的，不会因为少画一帧就摊手。
+     */
+    fun pickAction(type: String, mode: String, phase: String, avoid: String? = null): String? {
+        val pool = clips.filterValues { it.type == type && it.phase == phase }
+        if (pool.isEmpty()) return null
+        val exact = pool.filterValues { it.mode == mode }.keys
+        val cands = when {
+            exact.isNotEmpty() -> exact.toList()
+            else -> {
+                val normal = pool.filterValues { it.mode == "normal" || it.mode.isBlank() }.keys
+                if (normal.isNotEmpty()) normal.toList() else pool.keys.toList()
+            }
+        }
+        val list = if (avoid != null && cands.size > 1) cands.filter { it != avoid }.ifEmpty { cands } else cands
+        return list[(Math.random() * list.size).toInt().coerceIn(0, list.size - 1)]
+    }
+
     /** 从池里随机取一个片段名；池空返回 null。 */
     fun pick(pool: String, avoid: String? = null): String? {
         val all = pools[pool].orEmpty()
@@ -71,8 +102,11 @@ data class PetPack(
 
     fun weight(key: String, fallback: Int): Int = (weights[key] ?: fallback).coerceAtLeast(0)
 
-    /** 待机池里第一个能播的片段（兜底整天用）。 */
-    val idleClip: String? get() = pools["idle"]?.firstOrNull { clips.containsKey(it) }
+    /** 待机用的循环片段：v3 先看 default 类别，老包退回池子。 */
+    val idleClip: String?
+        get() = pickAction("default", "normal", "loop")
+            ?: pools["idle"]?.firstOrNull { clips.containsKey(it) }
+            ?: clips.keys.firstOrNull()
 
     /** 所有帧文件名（导入校验、预热用）。 */
     fun allFrames(): List<String> = clips.values.flatMap { it.frames }
@@ -96,7 +130,14 @@ data class PetPack(
                     val frames = frameList(arr)
                     if (frames.isEmpty()) return@forEach
                     val ms = c.optInt("ms", frames.size * 120).coerceIn(120, 60_000)
-                    clips[key] = PetClip(ms, frames, c.optBoolean("loop", false))
+                    clips[key] = PetClip(
+                        ms = ms,
+                        frames = frames,
+                        loop = c.optBoolean("loop", false),
+                        type = c.optString("type").trim().lowercase(),
+                        mode = c.optString("mode").trim().lowercase(),
+                        phase = c.optString("phase").trim().lowercase(),
+                    )
                 }
             }
             val pools = LinkedHashMap<String, List<String>>()

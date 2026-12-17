@@ -46,9 +46,16 @@ pets/<id>/
 - 帧图用 **PNG（透明底）或 WebP**，高度 240–320 px 最清楚，单包不超过 40 MB。
 - `ms` 是一段播多久（毫秒）。`loop: true` 一直循环（待机、睡觉），`false` 播一遍就回待机。
 - 只要有一个 `idle` 片段就能用（单帧静态宠物也合法）；`pools` 里没写的场合，引擎自己跳过。
-- 可选池：`turn`（转身）、`clicks`（点击回应）、`drag`（被拖起）、`impacts`（撞墙）、
-  `whisper`（碎碎念）、`random`（随机小动作）、`sleep`（`{"start":…,"loop":…,"end":…}`）、
-  `workStatus`（`{"thinking":…,"working":…,"result":…,"waiting":…,"success":…,"error":…}`）。
+- **推荐写法（格式 3）：给每个片段标 `type` / `mode` / `phase`，引擎按「动作 + 状态 + 段」取素材。**
+  - `type`：`default`（呼吸，必填一条，`loop: true`）、`idel`（空闲小动作）、`state1`/`state2`（另外两套待机）、
+    `move`（走动）、`touch_head`（摸头）、`touch_body`（戳）、`raised_static`（被拎起）、`impact`（撞墙落地）、
+    `sleep`、`work`、`say`（说话）、`happy`（开心）、`sad`（难过）。
+  - `mode`：`normal` / `busy` / `error`。同一动作可以给忙、出错各画一套，没画就自动用 `normal`。
+  - `phase`：`single`（一段完）或 `start` / `loop` / `end`（开始 → 循环 → 结束）。
+  - 权重写在 `pools.weights`：`{"default":30,"idel":32,"state1":8,"state2":8,"move":16}`。
+    `default` 是「什么都不做，继续呼吸」，调大它就变安静。
+- 不写 `type` 的老格式（v2 池子）仍然能用：`turn`、`clicks`、`drag`、`impacts`、`whisper`、`random`、
+  `sleep`、`workStatus` 这些池子照旧生效，缺的类别会自动退回池子。
 - `lines` 可以写台词：`{"whisper": ["…"], "dream": ["…"], "status": {"working": "…"}}`。
 - 旧格式（`format: 1` 的 `states` + `fps`）仍然能装，会自动折成循环片段。
 - `size` 是屏幕上的高度（dp），48–240。

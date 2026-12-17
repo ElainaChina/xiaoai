@@ -47,6 +47,11 @@ class PetStore(context: Context) {
         get() = prefs.getBoolean("physics", true)
         set(v) = prefs.edit().putBoolean("physics", v).apply()
 
+    /** 闲逛：没人管的时候自己在屏幕上飘来飘去。 */
+    var roamOn: Boolean
+        get() = prefs.getBoolean("roam", true)
+        set(v) = prefs.edit().putBoolean("roam", v).apply()
+
     /** 状态联动：忙 / 成功 / 出错时换动作。 */
     var statusOn: Boolean
         get() = prefs.getBoolean("status", true)

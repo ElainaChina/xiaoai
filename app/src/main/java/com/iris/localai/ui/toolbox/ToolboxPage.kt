@@ -187,6 +187,7 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
     var sleeping by remember { mutableStateOf(pets.sleeping) }
     var statusOn by remember { mutableStateOf(pets.statusOn) }
     var physicsOn by remember { mutableStateOf(pets.physicsOn) }
+    var roamOn by remember { mutableStateOf(pets.roamOn) }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
 
@@ -290,6 +291,10 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
             Divider()
             SwitchRow(I18n.s(R.string.pet_physics_on), physicsOn, subtitle = I18n.s(R.string.pet_physics_sub), icon = IrisIcons.Send) { on ->
                 physicsOn = on; pets.physicsOn = on
+            }
+            Divider()
+            SwitchRow(I18n.s(R.string.pet_roam_on), roamOn, subtitle = I18n.s(R.string.pet_roam_sub), icon = IrisIcons.Globe) { on ->
+                roamOn = on; pets.roamOn = on
             }
             Divider()
             SwitchRow(I18n.s(R.string.pet_sleep), sleeping, subtitle = I18n.s(R.string.pet_sleep_sub), icon = IrisIcons.Clock) { on ->

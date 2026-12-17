@@ -2806,4 +2806,6 @@
     <string name="pet_ai_copied">已复制，去聊天里粘贴发送</string>
     <string name="pet_ai_note">智能体按内置的 make-pet 技能干活：写 pack.json、准备帧图、调 install_pet 装上。做坏了在下面删掉就回到鲸鱼娘。</string>
     <string name="pet_more">其它设置</string>
+    <string name="pet_roam_on">闲逛</string>
+    <string name="pet_roam_sub">没人管的时候自己在屏幕上飘一段</string>
 </resources>

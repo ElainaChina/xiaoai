@@ -241,6 +241,7 @@ class FloatingService : Service() {
     private var lastFlightT = 0L
     private var lastTapAt = 0L
     private var dragT0 = 0L
+    private var roamAnim: android.animation.ValueAnimator? = null
     private var tapJob: Runnable? = null
     private var slingArmed = false
     private var whisperJob: Job? = null
@@ -434,6 +435,7 @@ class FloatingService : Service() {
             com.iris.localai.pet.PetPlayer(this, container.pets).apply {
                 bind(petPack, size)
                 onSay = { text -> say(text) }
+                onRoam = { roamWalk() }
                 if (container.pets.sleeping) setSleeping(true)
                 alpha = 0f; scaleX = 0.4f; scaleY = 0.4f
                 contentDescription = petPack.name
@@ -465,6 +467,7 @@ class FloatingService : Service() {
                         bubbleLp.x = FloatingLogic.edgeX(dockedLeft, size, w, dp(8f), peek = false); runCatching { wm.updateViewLayout(v, bubbleLp) }
                     }
                     v.animate().alpha(0.95f).scaleX(0.9f).scaleY(0.9f).setDuration(120).start()
+                    stopRoam()
                     (v as? com.iris.localai.pet.PetPlayer)?.resume()
                     stopFlight()
                     downX = e.rawX; downY = e.rawY; startX = bubbleLp.x; startY = bubbleLp.y; moved = false
@@ -495,6 +498,11 @@ class FloatingService : Service() {
                             container.pets.sleeping = false
                             pet.setSleeping(false)
                             say("唔…我醒了", 2_500)
+                            schedulePeek()
+                        } else if (pet != null && (downY - bubbleLp.y) < size * 0.45f) {
+                            // 上半部分（头）= 摸头，只演戏不开面板——这才是"摸"
+                            pet.stroke()
+                            pet.squash(0.08f)
                             schedulePeek()
                         } else if (pet != null) {
                             // 单击 = 点一下回应（240ms 后再开面板，给双击留位置）；双击 = 弹弓蓄力
@@ -568,6 +576,64 @@ class FloatingService : Service() {
         }
     }
 
+
+    // ---------------------------------------------------------------- 桌宠闲逛
+
+    /**
+     * 自己飘一段：朝屏幕中间那侧走一小段，上下轻轻浮，走到就停。
+     * 没有走路素材时用呼吸帧滑行——鲸鱼娘本来就是浮着的，比硬编一个走更像。
+     */
+    private fun roamWalk() {
+        val pet = bubble as? com.iris.localai.pet.PetPlayer ?: return
+        val view = bubble ?: return
+        val w = resources.displayMetrics.widthPixels
+        val width = bubbleLp.width
+        val margin = dp(6f)
+        val maxX = (w - width - margin).coerceAtLeast(margin)
+        if (maxX - margin <= dp(24f)) { pet.setRoaming(false); return }
+        val step = ((maxX - margin) * (0.18f + Math.random().toFloat() * 0.22f)).toInt().coerceAtLeast(dp(36f))
+        val dir = if (bubbleLp.x > w / 2) -1 else 1
+        val from = bubbleLp.x
+        val target = (from + dir * step).coerceIn(margin, maxX)
+        if (Math.abs(target - from) < dp(12f)) { pet.setRoaming(false); return }
+        val y0 = bubbleLp.y
+        val bob = dp(5f).toFloat()
+        val dur = (Math.abs(target - from) / dp(75f).toFloat() * 1000f).toLong().coerceIn(900L, 4_200L)
+        roamAnim?.let { runCatching { it.cancel() } }
+        roamAnim = null
+        val anim = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = dur
+            interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+            addUpdateListener { a ->
+                val t = a.animatedValue as Float
+                bubbleLp.x = (from + (target - from) * t).toInt()
+                bubbleLp.y = (y0 + (Math.sin(t * Math.PI * 2.0) * bob).toInt())
+                runCatching { wm.updateViewLayout(view, bubbleLp) }
+            }
+            addListener(object : android.animation.AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: android.animation.Animator) {
+                    bubbleLp.y = y0
+                    dockedLeft = FloatingLogic.dockLeft(bubbleLp.x, width, w)
+                    runCatching { wm.updateViewLayout(view, bubbleLp) }
+                    roamAnim = null
+                    pet.setRoaming(false)
+                }
+            })
+        }
+        roamAnim = anim
+        // 取消上一段动画会顺手把 roaming 打回 false，这里重新按住，免得半路又被掷骰子打断
+        pet.setRoaming(true)
+        anim.start()
+    }
+
+    /** 被碰到、被拎起、要半隐时立刻停下。 */
+    private fun stopRoam() {
+        roamAnim?.let { anim ->
+            roamAnim = null
+            runCatching { anim.cancel() }
+            (bubble as? com.iris.localai.pet.PetPlayer)?.setRoaming(false)
+        }
+    }
 
     // ---------------------------------------------------------------- 桌宠物理
 
@@ -678,6 +744,7 @@ class FloatingService : Service() {
         peekJob = scope.launch {
             delay(FloatingLogic.PEEK_AFTER_MS)
             if (panel != null || menu != null || !container.settings.current.floatPeek) return@launch
+            stopRoam()
             val size = bubbleLp.width
             slideTo(FloatingLogic.edgeX(dockedLeft, size, resources.displayMetrics.widthPixels, dp(8f), peek = true), 380L)
             bubble?.animate()?.alpha(0.6f)?.setDuration(380)?.start()
