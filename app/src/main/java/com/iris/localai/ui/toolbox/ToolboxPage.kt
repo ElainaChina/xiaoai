@@ -420,7 +420,7 @@ private fun PetStage(
                 AndroidView(
                     factory = { cc ->
                         com.iris.localai.pet.PetPlayer(cc, store).also { p ->
-                            p.bind(pack, with(density0) { shownDp.toPx().toInt() })
+                            p.bind(pack, with(density0) { shownDp.dp.toPx().toInt() })
                             holder[0] = p
                         }
                     },
