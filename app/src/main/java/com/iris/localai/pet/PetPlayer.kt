@@ -19,7 +19,7 @@ import android.widget.ImageView
  * 节奏沿用 dsh-pet 的规矩：一段播完回呼吸，几秒后才掷一次骰子，绝大多数时候只是呼吸，
  * 偶尔小动作，偶尔自己飘一段路。不做养成、不主动聊天。
  */
-class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(context) {
+class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(context), PetFace {
 
     private val image = ImageView(context).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
@@ -58,10 +58,10 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     private var touchAt = 0L
 
     /** 播碎碎念 / 状态台词时回调给外面弹气泡。 */
-    var onSay: ((String) -> Unit)? = null
+    override var onSay: ((String) -> Unit)? = null
 
     /** 想自己飘一段路。没人接就原地待着。 */
-    var onRoam: (() -> Unit)? = null
+    override var onRoam: (() -> Unit)? = null
 
     init {
         addView(image)
@@ -81,20 +81,20 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     }
 
     /** 贴边半隐时停表（省电），回来再继续。 */
-    fun pause() {
+    override fun pause() {
         paused = true
         playing = false
         chain = emptyList(); chainAfter = null
         handler.removeCallbacksAndMessages(null)
     }
 
-    fun resume() {
+    override fun resume() {
         if (!paused) return
         paused = false
         if (sleeping) sleepLoop() else idle()
     }
 
-    fun release() {
+    override fun release() {
         handler.removeCallbacksAndMessages(null)
         playing = false
         chain = emptyList(); chainAfter = null
@@ -107,7 +107,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     // ---------------------------------------------------------------- 对外状态
 
     /** 小艾在忙 / 忙完了。 */
-    fun setBusy(b: Boolean) {
+    override fun setBusy(b: Boolean) {
         if (busy == b) return
         busy = b
         if (paused || sleeping || dragging) {
@@ -126,7 +126,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     }
 
     /** 出错：垂头叹气一下，然后回待机。 */
-    fun failed() {
+    override fun failed() {
         if (paused || sleeping) return
         mode = MODE_ERROR
         sayStatus("error")
@@ -134,7 +134,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     }
 
     /** 戳身体 / 点一下。 */
-    fun tapped() {
+    override fun tapped() {
         if (paused) return
         if (sleeping) { setSleeping(false); return }
         bumpTouch()
@@ -142,7 +142,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     }
 
     /** 摸头：点上半部分算摸头，跟戳分开演。 */
-    fun stroke() {
+    override fun stroke() {
         if (paused) return
         if (sleeping) { setSleeping(false); return }
         val n = bumpTouch()
@@ -161,7 +161,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     }
 
     /** 被按住 / 悬空拖拽中。 */
-    fun setDragging(on: Boolean) {
+    override fun setDragging(on: Boolean) {
         if (dragging == on) return
         dragging = on
         if (paused) return
@@ -189,7 +189,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     }
 
     /** 碎碎念：播一段 + 冒一句话。 */
-    fun whisper() {
+    override fun whisper() {
         if (paused || sleeping) return
         val line = pack?.whisperLines?.takeIf { it.isNotEmpty() }?.random()
         if (line != null) onSay?.invoke(line)
@@ -197,7 +197,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     }
 
     /** 睡 / 醒（三段：入睡 → 循环 → 醒来）。 */
-    fun setSleeping(on: Boolean) {
+    override fun setSleeping(on: Boolean) {
         if (sleeping == on) return
         sleeping = on
         if (paused) return
@@ -215,10 +215,10 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
         }
     }
 
-    val isSleeping: Boolean get() = sleeping
+    override val isSleeping: Boolean get() = sleeping
 
     /** 出门溜达开始了 / 回来了。 */
-    fun setRoaming(on: Boolean) {
+    override fun setRoaming(on: Boolean) {
         if (roaming == on) return
         roaming = on
         if (!on) {

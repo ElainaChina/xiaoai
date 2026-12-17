@@ -210,6 +210,40 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
         if (restart && FloatingService.running.value) FloatingService.restart(ctx)
     }
 
+    // ---- Live2D：模型库和帧包分开存，选中哪个就画哪个
+    val l2d = remember { (ctx.applicationContext as com.iris.localai.IrisApp).container.l2d }
+    var l2dList by remember { mutableStateOf(l2d.list()) }
+    var l2dActive by remember { mutableStateOf(l2dList.firstOrNull { it.id == l2d.activeId }) }
+
+    val l2dPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.GetContent(),
+    ) { uri: android.net.Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val name = runCatching {
+                        ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                            val i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                            if (i >= 0 && c.moveToFirst()) c.getString(i) else null
+                        }
+                    }.getOrNull() ?: "model.zip"
+                    l2d.importZip({ ctx.contentResolver.openInputStream(uri) }, name).getOrThrow()
+                }
+            }
+            r.fold(
+                onSuccess = { m ->
+                    l2d.activeId = m.id; l2dList = l2d.list(); l2dActive = m
+                    petError = null
+                    pets.setEnabled(true); petOn = true
+                    if (FloatingService.running.value) FloatingService.restart(ctx)
+                    android.widget.Toast.makeText(ctx, "已导入「${'$'}{m.name}」", android.widget.Toast.LENGTH_SHORT).show()
+                },
+                onFailure = { e -> petError = "Live2D：" + (e.message ?: "导入失败") },
+            )
+        }
+    }
+
     val zipPicker = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.GetContent(),
     ) { uri: android.net.Uri? ->
@@ -304,6 +338,11 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
     when (tab) {
         0 -> PetLookTab(
             packs = packs, activeId = activePack?.id, petError = petError,
+            l2dModels = l2dList,
+            l2dActiveId = l2dActive?.id ?: "",
+            onL2dPick = { m -> l2d.activeId = m.id; l2dActive = m; refresh() },
+            onL2dOff = { l2d.activeId = ""; l2dActive = null; refresh() },
+            onL2dImport = { l2dPicker.launch("application/zip") },
             onPick = { p -> pets.activeId = p.id; refresh() },
             onImport = { zipPicker.launch("*/*") },
             onAiMake = {
@@ -577,6 +616,11 @@ private fun PetLookTab(
     packs: List<com.iris.localai.pet.PetPack>,
     activeId: String?,
     petError: String?,
+    l2dModels: List<com.iris.localai.pet.L2dModel>,
+    l2dActiveId: String,
+    onL2dPick: (com.iris.localai.pet.L2dModel) -> Unit,
+    onL2dOff: () -> Unit,
+    onL2dImport: () -> Unit,
     onPick: (com.iris.localai.pet.PetPack) -> Unit,
     onImport: () -> Unit,
     onAiMake: () -> Unit,
@@ -585,6 +629,35 @@ private fun PetLookTab(
     store: com.iris.localai.pet.PetStore,
 ) {
     val scope = rememberCoroutineScope()
+
+    // ---- Live2D 模型（.moc3 + json + 贴图），和下面的帧包只能有一个生效
+    SectionTitle("Live2D 模型")
+    SettingsGroup {
+        l2dModels.forEachIndexed { i, m ->
+            if (i > 0) Divider()
+            SettingsRow(
+                m.name,
+                subtitle = "Live2D · ${'$'}{m.dir.name}",
+                onClick = { onL2dPick(m) },
+                trailing = {
+                    if (m.id == l2dActiveId) Text(I18n.s(R.string.pet_current), style = IrisType.labelSmall, color = Iris.colors.accent)
+                },
+            )
+        }
+        if (l2dModels.isNotEmpty()) {
+            if (l2dModels.isNotEmpty()) Divider()
+            SettingsRow("用回图片宠物", subtitle = "关掉 Live2D，改用下面的帧包形象", onClick = onL2dOff)
+            Divider()
+        }
+        SettingsRow(
+            "导入 Live2D 模型",
+            subtitle = "压缩包里要有 .model3.json、.moc3 和贴图；PSD、分层图会自动跳过",
+            icon = IrisIcons.Folder,
+            onClick = onL2dImport,
+        )
+    }
+    GroupFootnote("模型只存在手机本地，不会上传；用官方 Live2D 运行时播放，个人使用免费。")
+
     SettingsGroup {
         packs.forEachIndexed { i, p ->
             if (i > 0) Divider()

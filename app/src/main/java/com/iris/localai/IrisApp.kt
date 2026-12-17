@@ -76,6 +76,8 @@ class AppContainer(app: Application) {
     val agent = AgentContainer(app)
     /** 1.0.2-xiaoai：桌宠（形象包、开关、当前形象）。和悬浮球是同一个窗口，只是换了皮。 */
     val pets = com.iris.localai.pet.PetStore(app)
+    /** Live2D 模型库（.moc3 + json + 贴图），和帧包分开存；两个只能有一个生效。 */
+    val l2d = com.iris.localai.pet.L2dStore(app)
 
     init {
         com.iris.localai.pet.PetInstall.store = pets

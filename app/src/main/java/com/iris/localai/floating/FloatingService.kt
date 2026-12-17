@@ -263,7 +263,7 @@ class FloatingService : Service() {
         scope.launch {
             var wasBusy = container.engine.busy.value != null
             container.engine.busy.collect { r ->
-                val p = bubble as? com.iris.localai.pet.PetPlayer ?: return@collect
+                val p = bubble as? com.iris.localai.pet.PetFace ?: return@collect
                 if (!container.pets.statusOn) { wasBusy = r != null; return@collect }
                 val busy = r != null
                 p.setBusy(busy)
@@ -275,7 +275,7 @@ class FloatingService : Service() {
         whisperJob = scope.launch {
             while (true) {
                 delay(WHISPER_EVERY_MS)
-                val p = bubble as? com.iris.localai.pet.PetPlayer ?: continue
+                val p = bubble as? com.iris.localai.pet.PetFace ?: continue
                 if (!container.pets.whisperOn || p.isSleeping) continue
                 if (!isScreenOn()) continue
                 p.whisper()
@@ -290,7 +290,7 @@ class FloatingService : Service() {
 
     /** 出错时桌宠切一下表情（由面板里的 AI 调用失败时喊一声）。 */
     private fun petError() {
-        (bubble as? com.iris.localai.pet.PetPlayer)?.failed()
+        (bubble as? com.iris.localai.pet.PetFace)?.failed()
     }
 
     // ---------------------------------------------------------------- 桌宠气泡（碎碎念 / 状态台词）
@@ -379,7 +379,7 @@ class FloatingService : Service() {
     }
 
     override fun onDestroy() {
-        (bubble as? com.iris.localai.pet.PetPlayer)?.release()
+        (bubble as? com.iris.localai.pet.PetFace)?.release()
         whisperJob?.cancel()
         removePetBubble()
         work?.cancel()
@@ -420,10 +420,22 @@ class FloatingService : Service() {
     @SuppressLint("ClickableViewAccessibility")
     private fun showBubble() {
         // 1.0.2-xiaoai：桌宠 = 悬浮球的形象（同一个窗口、同一套拖动/贴边/点开菜单，不并排摆两个东西）。
-        val petPack = if (container.pets.enabled) container.pets.active() else null
-        val size = if (petPack != null) dp(petSizeDp(petPack)) else dp(container.settings.current.floatSize.coerceIn(36, 72).toFloat())
-        val v: View = if (petPack != null) {
-            com.iris.localai.pet.PetPlayer(this, container.pets).apply {
+        val l2dModel = if (container.pets.enabled) container.l2d.active() else null
+        val petPack = if (l2dModel == null && container.pets.enabled) container.pets.active() else null
+        val size = when {
+            l2dModel != null -> dp(container.l2d.sizeDp.takeIf { it > 0 }?.toFloat() ?: 140f)
+            petPack != null -> dp(petSizeDp(petPack))
+            else -> dp(container.settings.current.floatSize.coerceIn(36, 72).toFloat())
+        }
+        val v: View = when {
+            // Live2D：透明 WebView 里跑 Cubism，模型自带动作/物理，交互仍走下面这套手势
+            l2dModel != null -> com.iris.localai.pet.L2dPlayer(this).apply {
+                bind(l2dModel, size)
+                if (container.pets.sleeping) setSleeping(true)
+                alpha = 0f; scaleX = 0.4f; scaleY = 0.4f
+                contentDescription = l2dModel.name
+            }
+            petPack != null -> com.iris.localai.pet.PetPlayer(this, container.pets).apply {
                 bind(petPack, size)
                 onSay = { text -> say(text) }
                 onRoam = { roamWalk() }
@@ -431,7 +443,7 @@ class FloatingService : Service() {
                 alpha = 0f; scaleX = 0.4f; scaleY = 0.4f
                 contentDescription = petPack.name
             }
-        } else ImageView(this).apply {
+            else -> ImageView(this).apply {
             setImageResource(R.drawable.ic_iris_mark)
             setColorFilter(android.graphics.Color.WHITE)
             val pad = size / 4; setPadding(pad, pad, pad, pad)
@@ -459,7 +471,7 @@ class FloatingService : Service() {
                     }
                     v.animate().alpha(0.95f).scaleX(0.9f).scaleY(0.9f).setDuration(120).start()
                     stopRoam()
-                    (v as? com.iris.localai.pet.PetPlayer)?.resume()
+                    (v as? com.iris.localai.pet.PetFace)?.resume()
                     downX = e.rawX; downY = e.rawY; startX = bubbleLp.x; startY = bubbleLp.y; moved = false
                     true
                 }
@@ -467,7 +479,7 @@ class FloatingService : Service() {
                     val dx = e.rawX - downX; val dy = e.rawY - downY
                     if (!moved && abs(dx) + abs(dy) > dp(6f)) { moved = true; showDismiss() }
                     if (moved) {
-                        (v as? com.iris.localai.pet.PetPlayer)?.setDragging(true)
+                        (v as? com.iris.localai.pet.PetFace)?.setDragging(true)
                         bubbleLp.x = startX + dx.toInt(); bubbleLp.y = startY + dy.toInt(); runCatching { wm.updateViewLayout(v, bubbleLp) }
                         follow(FloatingLogic.dockLeft(bubbleLp.x, size, resources.displayMetrics.widthPixels))
                         updateDismiss(bubbleLp.x + size / 2f, bubbleLp.y + size / 2f)
@@ -476,7 +488,7 @@ class FloatingService : Service() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     v.animate().scaleX(1f).scaleY(1f).setInterpolator(OvershootInterpolator(2.4f)).setDuration(260).start()
-                    val pet = v as? com.iris.localai.pet.PetPlayer
+                    val pet = v as? com.iris.localai.pet.PetFace
                     if (!moved) {
                         if (e.actionMasked != MotionEvent.ACTION_UP) { schedulePeek() }
                         else if (pet != null && container.pets.sleeping) {
@@ -526,7 +538,7 @@ class FloatingService : Service() {
             container.settings.settings.collect { st ->
                 val b = bubble ?: return@collect
                 // 桌宠形态下大小由宠物包 / 桌宠设置决定，这里只管小球
-                if (b is com.iris.localai.pet.PetPlayer) return@collect
+                if (b is com.iris.localai.pet.PetFace) return@collect
                 val px = dp(st.floatSize.coerceIn(36, 72).toFloat())
                 // 3.5.1 第 4 包：换配色 / 深浅色时小球底色跟着换
                 (b.background as? GradientDrawable)?.setColor(bubbleFill())
@@ -549,7 +561,7 @@ class FloatingService : Service() {
      * 没有走路素材时用呼吸帧滑行——鲸鱼娘本来就是浮着的，比硬编一个走更像。
      */
     private fun roamWalk() {
-        val pet = bubble as? com.iris.localai.pet.PetPlayer ?: return
+        val pet = bubble as? com.iris.localai.pet.PetFace ?: return
         val view = bubble ?: return
         val w = resources.displayMetrics.widthPixels
         val width = bubbleLp.width
@@ -596,7 +608,7 @@ class FloatingService : Service() {
         roamAnim?.let { anim ->
             roamAnim = null
             runCatching { anim.cancel() }
-            (bubble as? com.iris.localai.pet.PetPlayer)?.setRoaming(false)
+            (bubble as? com.iris.localai.pet.PetFace)?.setRoaming(false)
         }
     }
 
@@ -635,7 +647,7 @@ class FloatingService : Service() {
             slideTo(FloatingLogic.edgeX(dockedLeft, size, resources.displayMetrics.widthPixels, dp(8f), peek = true), 380L)
             bubble?.animate()?.alpha(0.6f)?.setDuration(380)?.start()
             // 贴边半隐时桌宠不画帧（省电），手指按下去再继续
-            (bubble as? com.iris.localai.pet.PetPlayer)?.pause()
+            (bubble as? com.iris.localai.pet.PetFace)?.pause()
         }
     }
 
