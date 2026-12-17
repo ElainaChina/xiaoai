@@ -20,7 +20,7 @@ class PetStore(context: Context) {
     private val prefs = ctx.getSharedPreferences("xiaoai_pet", Context.MODE_PRIVATE)
 
     // 一帧 225×248 解码后约 220 KB；16 MB 够装一整段动画，切段时不至于每帧都重新解磁盘
-    private val cache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
+    private val cache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -106,7 +106,7 @@ class PetStore(context: Context) {
                         if (ok) {
                             val bytes = z.readBytes()
                             total += bytes.size
-                            require(total < 40L * 1024 * 1024) { "宠物包太大（上限 40 MB）" }
+                            require(total < 64L * 1024 * 1024) { "宠物包太大（上限 64 MB）" }
                             val out = File(tmp, name)
                             out.parentFile?.mkdirs()
                             out.writeBytes(bytes)

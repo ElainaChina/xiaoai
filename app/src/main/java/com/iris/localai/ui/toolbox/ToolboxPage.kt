@@ -250,68 +250,52 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
     }
     Spacer(Modifier.height(IrisDimens.space12))
 
-    if (!petOn) {
-        SettingsGroup {
-            SliderRow(I18n.s(R.string.v31_fl_set_size), st.floatSize.toFloat(), 40f..64f, "${st.floatSize} dp", steps = 5) { v ->
-                chat.updateSettings { it.copy(floatSize = v.toInt()) }
-            }
-        }
-        GroupFootnote(I18n.s(R.string.pet_ball_hint))
-        SectionTitle(I18n.s(R.string.v31_fl_set_menu))
-        SettingsGroup {
-            val names = mapOf(
-                com.iris.localai.floating.FloatingLogic.Mode.TRANSLATE to I18n.s(R.string.v31_fl_tr_screen),
-                com.iris.localai.floating.FloatingLogic.Mode.SCREEN to I18n.s(R.string.v30_fl_screen),
-                com.iris.localai.floating.FloatingLogic.Mode.ASK to I18n.s(R.string.v30_fl_ask),
-            )
-            com.iris.localai.floating.FloatingLogic.MENU.forEach { m ->
-                SwitchRow(names.getValue(m), m.name in st.floatItems) { on ->
-                    chat.updateSettings { it.copy(floatItems = if (on) it.floatItems + m.name else it.floatItems - m.name) }
-                }
-            }
-        }
-        return
-    }
-
-    // ---- 预览舞台
+    // ---- 预览舞台：两种形态共用这一块。现在是球就画球，是桌宠就画桌宠，所见即所得
     PetStage(
         pack = activePack,
         sizeDp = petSize,
+        ballSizeDp = st.floatSize,
+        asPet = petOn,
         store = pets,
         action = tryAction,
         seq = trySeq,
     )
     Spacer(Modifier.height(IrisDimens.space12))
 
-    // ---- 动作试演：只列这个形象真有的动作，免得按了跟待机一样（原来开心/难过就是空的）
-    val tryList = listOf(
-        "idle" to R.string.pet_try_idle,
-        "head" to R.string.pet_try_head,
-        "sleep" to R.string.pet_try_sleep,
-        "happy" to R.string.pet_try_happy,
-        "sad" to R.string.pet_try_sad,
-    ).filter { petHasAction(activePack, it.first) }
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = IrisDimens.groupGutter),
-        horizontalArrangement = Arrangement.spacedBy(IrisDimens.space8),
-    ) {
-        tryList.forEach { (key, label) ->
-            val on = tryAction == key
-            Box(
-                Modifier.weight(1f).clip(IrisRadius.pillShape)
-                    .background(com.iris.localai.ui.motion.selectTint(if (on) Iris.colors.accentContainer else Iris.colors.surfaceVariant))
-                    .clickable { tryAction = key; trySeq++ }
-                    .padding(vertical = IrisDimens.space6),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    I18n.s(label), style = IrisType.labelSmall,
-                    color = com.iris.localai.ui.motion.selectTint(if (on) Iris.colors.onAccentContainer else Iris.colors.textSecondary),
-                )
+    // ---- 动作试演：只有「桌宠」形态才有动作；只列这个形象真有的，免得按了跟待机一样
+    if (petOn) {
+        val tryList = listOf(
+            "idle" to R.string.pet_try_idle,
+            "head" to R.string.pet_try_head,
+            "sleep" to R.string.pet_try_sleep,
+            "happy" to R.string.pet_try_happy,
+            "sad" to R.string.pet_try_sad,
+        ).filter { petHasAction(activePack, it.first) }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = IrisDimens.groupGutter),
+            horizontalArrangement = Arrangement.spacedBy(IrisDimens.space8),
+        ) {
+            tryList.forEach { (key, label) ->
+                val on = tryAction == key
+                Box(
+                    Modifier.weight(1f).clip(IrisRadius.pillShape)
+                        .background(com.iris.localai.ui.motion.selectTint(if (on) Iris.colors.accentContainer else Iris.colors.surfaceVariant))
+                        .clickable { tryAction = key; trySeq++ }
+                        .padding(vertical = IrisDimens.space6),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        I18n.s(label), style = IrisType.labelSmall,
+                        color = com.iris.localai.ui.motion.selectTint(if (on) Iris.colors.onAccentContainer else Iris.colors.textSecondary),
+                    )
+                }
             }
         }
+        Spacer(Modifier.height(IrisDimens.space12))
+    } else {
+        GroupFootnote(I18n.s(R.string.pet_ball_hint))
+        Spacer(Modifier.height(IrisDimens.space12))
     }
-    Spacer(Modifier.height(IrisDimens.space12))
 
     // ---- 四段控制台
     PetTabs(tab) { tab = it }
@@ -333,9 +317,15 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
 
         1 -> {
             SettingsGroup {
-                SliderRow(I18n.s(R.string.pet_size), petSize.toFloat(), 56f..140f, "$petSize dp", steps = 12) { v ->
-                    petSize = v.toInt(); pets.sizeDp = petSize
-                    if (FloatingService.running.value) FloatingService.restart(ctx)
+                if (petOn) {
+                    SliderRow(I18n.s(R.string.pet_size), petSize.toFloat(), 56f..140f, "$petSize dp", steps = 12) { v ->
+                        petSize = v.toInt(); pets.sizeDp = petSize
+                        if (FloatingService.running.value) FloatingService.restart(ctx)
+                    }
+                } else {
+                    SliderRow(I18n.s(R.string.v31_fl_set_size), st.floatSize.toFloat(), 40f..64f, "${st.floatSize} dp", steps = 5) { v ->
+                        chat.updateSettings { it.copy(floatSize = v.toInt()) }
+                    }
                 }
             }
             SettingsGroup {
@@ -457,6 +447,8 @@ private fun PetModeTabs(onPet: Boolean, onPick: (Boolean) -> Unit) {
 private fun PetStage(
     pack: com.iris.localai.pet.PetPack?,
     sizeDp: Int,
+    ballSizeDp: Int,
+    asPet: Boolean,
     store: com.iris.localai.pet.PetStore,
     action: String,
     seq: Int,
@@ -485,7 +477,15 @@ private fun PetStage(
                 androidx.compose.foundation.shape.CircleShape,
             ),
         )
-        if (pack == null) {
+        if (!asPet) {
+            // 悬浮球形态：舞台里就是那个圆点本身，大小跟着滑杆变
+            Box(
+                Modifier.size(ballSizeDp.dp).background(
+                    Brush.verticalGradient(listOf(c.accent, c.accent.copy(alpha = 0.72f))),
+                    androidx.compose.foundation.shape.CircleShape,
+                ),
+            )
+        } else if (pack == null) {
             Text(I18n.s(R.string.pet_look), style = IrisType.caption, color = c.textTertiary)
         } else {
             // 地面投影：让人物有落地的感觉
@@ -518,7 +518,7 @@ private fun PetStage(
                 horizontalArrangement = Arrangement.spacedBy(IrisDimens.space6),
             ) {
                 Box(Modifier.size(6.dp).background(c.accent, androidx.compose.foundation.shape.CircleShape))
-                Text(pack.name, style = IrisType.labelSmall, color = c.textSecondary)
+                Text(if (asPet) pack.name else I18n.s(R.string.pet_mode_ball), style = IrisType.labelSmall, color = c.textSecondary)
             }
             Box(
                 Modifier.align(Alignment.TopEnd).padding(IrisDimens.space12)

@@ -2778,7 +2778,7 @@
     <string name="pet_mode_pet">Pet</string>
     <string name="pet_ball_hint">The floating ball is a small dot; tap it for the menu. Switch to \"Pet\" above for an animated character.</string>
     <string name="pet_preview_tag">Preview</string>
-    <string name="pet_size_note">Preview matches the real on-screen size. Frames are 288x324 px, so larger values upscale and soften the art; stay at or below 96 dp for the sharpest look.</string>
+    <string name="pet_size_note">Preview matches the real on-screen size. Frames are 384x432 px (AI upscaled), so larger values upscale and soften the art; stay at or below 96 dp for the sharpest look.</string>
     <string name="pet_use">Use the pet look</string>
     <string name="pet_use_sub">Swap the bubble for an animated pet; tapping still translates / reads the screen / asks AI</string>
     <string name="pet_look">Looks</string>

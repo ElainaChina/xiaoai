@@ -2781,7 +2781,7 @@
     <string name="pet_mode_pet">桌宠</string>
     <string name="pet_ball_hint">悬浮球就是一个小圆点，点它出菜单。想让它变成会动的形象，切到上面「桌宠」。</string>
     <string name="pet_preview_tag">预览</string>
-    <string name="pet_size_note">预览跟桌面上一样大。形象素材是 288×324 像素，数值越大越会被放大、越容易发虚，96 dp 以内最清楚。</string>
+    <string name="pet_size_note">预览跟桌面上一样大。形象素材是 384×432 像素，AI 超分过的，数值越大越会被放大、越容易发虚，96 dp 以内最清楚。</string>
     <string name="pet_use">用桌宠形象</string>
     <string name="pet_use_sub">把悬浮球换成会动的桌宠，点它照样能翻译 / 识屏 / 问 AI</string>
     <string name="pet_look">形象</string>

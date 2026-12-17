@@ -11,7 +11,7 @@ import org.json.JSONObject
  */
 object PetMarket {
     const val INDEX_URL = "https://raw.githubusercontent.com/ElainaChina/xiaoai-market/main/pets.json"
-    private const val MAX_ZIP = 40 * 1024 * 1024
+    private const val MAX_ZIP = 64 * 1024 * 1024
 
     data class Entry(
         val id: String,
