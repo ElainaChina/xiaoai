@@ -53,6 +53,38 @@ class L2dStore(context: Context) {
         return all.firstOrNull { it.id == activeId } ?: all.firstOrNull()
     }
 
+    /** 自检：model3.json 里点名的文件，磁盘上到底有没有。返回缺的相对路径。 */
+    fun missing(m: L2dModel): List<String> {
+        val out = ArrayList<String>()
+        runCatching {
+            val base = m.entry.parentFile ?: m.dir
+            val refs = ArrayList<String>()
+            val json = JSONObject(m.entry.readText())
+            val fr = json.optJSONObject("FileReferences") ?: JSONObject()
+            fr.optString("Moc").takeIf { it.isNotBlank() }?.let { refs += it }
+            fr.optJSONArray("Textures")?.let { a -> for (i in 0 until a.length()) refs += a.optString(i) }
+            fr.optString("Physics").takeIf { it.isNotBlank() }?.let { refs += it }
+            fr.optString("Pose").takeIf { it.isNotBlank() }?.let { refs += it }
+            fr.optString("DisplayInfo").takeIf { it.isNotBlank() }?.let { refs += it }
+            fr.optJSONArray("Expressions")?.let { a ->
+                for (i in 0 until a.length()) a.optJSONObject(i)?.optString("File")?.takeIf { it.isNotBlank() }?.let { refs += it }
+            }
+            fr.optJSONObject("Motions")?.let { ms ->
+                val keys = ms.keys()
+                while (keys.hasNext()) {
+                    val arr = ms.optJSONArray(keys.next()) ?: continue
+                    for (i in 0 until arr.length()) arr.optJSONObject(i)?.optString("File")?.takeIf { it.isNotBlank() }?.let { refs += it }
+                }
+            }
+            refs.forEach { r ->
+                val rel = r.replace('\\', '/')
+                val f = File(base, rel)
+                if (!f.isFile) out += if (rel.contains("..")) rel + "（引用了模型文件夹外面，打包时被跳过了）" else rel
+            }
+        }
+        return out
+    }
+
     fun remove(id: String) {
         File(root, id).let { if (it.exists()) it.deleteRecursively() }
         if (activeId == id) activeId = ""
@@ -111,7 +143,19 @@ class L2dStore(context: Context) {
         File(finalDir, "meta.json").writeText(
             JSONObject().put("name", displayName(rawName)).put("entry", entryInFinal.relativeTo(finalDir).path).toString()
         )
-        L2dModel(id, displayName(rawName), finalDir, entryInFinal)
+        val model = L2dModel(id, displayName(rawName), finalDir, entryInFinal)
+        val gone = missing(model)
+        val hard = gone.filter { it.endsWith(".moc3", true) || it.endsWith(".png", true) || it.endsWith(".jpg", true) || it.endsWith(".jpeg", true) || it.endsWith(".webp", true) }
+        if (hard.isNotEmpty()) {
+            throw IllegalStateException("模型缺文件：" + hard.take(3).joinToString("、") + if (hard.size > 3) " 等 ${hard.size} 个" else "")
+        }
+        runCatching {
+            File(finalDir, "meta.json").writeText(
+                JSONObject().put("name", model.name).put("entry", entryInFinal.relativeTo(finalDir).path)
+                    .put("missing", gone.size).toString()
+            )
+        }
+        model
     }
 
     /** 第一遍：找出层级最浅的那个 `.model3.json`，返回它在 zip 里的路径。 */

@@ -59,6 +59,13 @@
       model = m;
       app.stage.addChild(model);
       fit();
+      // 贴图是黑块的最大嫌疑：模型能画说明网格没问题，颜色全靠这几张图
+      try {
+        var bad = 0, tot = 0;
+        (model.textures || []).forEach(function (tx) { tot++; if (!tx || !tx.valid) bad++; });
+        if (bad > 0) console.log('L2DWARN 贴图没加载成功 ' + bad + '/' + tot + '，模型会变成黑影');
+        else console.log('L2DMODEL 贴图 ' + tot + ' 张都正常');
+      } catch (_) {}
       window.addEventListener('resize', function () { try { app.renderer.resize(window.innerWidth, window.innerHeight); } catch (_) {} fit(); });
       document.title = 'OK';
       app.ticker.add(tick);

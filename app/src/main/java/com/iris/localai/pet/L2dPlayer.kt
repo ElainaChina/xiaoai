@@ -35,6 +35,8 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
     }
 
     private var model: L2dModel? = null
+    private var modelUrl: String = ""
+    private var fellBack = false
     private var sleeping = false
     private var paused = false
 
@@ -71,41 +73,36 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
         web.overScrollMode = OVER_SCROLL_NEVER
         web.isClickable = false
         web.webViewClient = object : WebViewClient() {
-            // 模型不走 file://（安卓新版 WebView 对 file 的 XHR 卡得很死），改成假域名：
-            // 页面里请求 http://l2d.local/<模型id>/<相对路径>，这里直接把私有目录里的字节喂回去。
+            // 页面和模型都走假域名 http://l2d.local，全部同源：
+            // /app/… 从 APK 的 assets 里读，/m/<模型id>/… 从 filesDir 里读。
+            // 这样 WebView 不会因为 file:// 的同源策略把贴图拦掉，也不用开 allowFileAccess。
             override fun shouldInterceptRequest(v: WebView?, req: android.webkit.WebResourceRequest?): WebResourceResponse? {
                 val u = req?.url ?: return null
                 if (u.host != "l2d.local") return null
-                val segs = u.path?.trim('/')?.split('/') ?: return null
-                if (segs.size < 2) return null
-                val id = segs.first()
-                val rel = segs.drop(1).joinToString("/")
-                val f = java.io.File(java.io.File(context.filesDir, "l2d/$id"), rel)
-                if (!f.isFile) return null
-                val mime = when (f.name.substringAfterLast('.', "").lowercase()) {
-                    "json" -> "application/json"
-                    "png" -> "image/png"
-                    "jpg", "jpeg" -> "image/jpeg"
-                    "webp" -> "image/webp"
-                    "moc3", "mtn" -> "application/octet-stream"
-                    "wav" -> "audio/wav"
-                    "mp3" -> "audio/mpeg"
-                    else -> "application/octet-stream"
+                val path = u.path ?: return null
+                return when {
+                    path.startsWith("/app/") -> serveAsset(path.removePrefix("/app/"))
+                    path.startsWith("/m/") -> serveModel(path.removePrefix("/m/"))
+                    else -> null
                 }
-                return try {
-                    WebResourceResponse(mime, "UTF-8", f.inputStream()).apply {
-                        setResponseHeaders(mutableMapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store"))
-                    }
-                } catch (t: Throwable) { Log.w(TAG, "serve ${f.name} failed: ${t.message}"); null }
             }
 
             override fun onReceivedError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceError?) {
                 Log.w(TAG, "web error ${e?.description}")
+                // 万一这台手机的 WebView 不拦主文档：退回 assets 直读，模型仍然走 l2d.local
+                if (r?.isForMainFrame == true && !fellBack && modelUrl.isNotBlank()) {
+                    fellBack = true
+                    loadFallback()
+                }
             }
         }
         web.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
-                Log.i(TAG, "js: ${m.message()}")
+                val text = m.message()
+                Log.i(TAG, "js: $text")
+                if (text.startsWith("L2DWARN")) {
+                    post { android.widget.Toast.makeText(context, text.removePrefix("L2DWARN").trim(), android.widget.Toast.LENGTH_LONG).show() }
+                }
                 return true
             }
             override fun onReceivedTitle(v: WebView?, title: String?) {
@@ -119,7 +116,9 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
         model = m
         layoutParams?.let { it.width = sizePx; it.height = sizePx }
         val rel = runCatching { m.entry.relativeTo(m.dir).path.replace('\\', '/') }.getOrDefault(m.entry.name)
-        val url = "file:///android_asset/l2d/index.html?m=" + Uri.encode("http://l2d.local/${m.id}/$rel")
+        modelUrl = "http://l2d.local/m/${m.id}/$rel"
+        fellBack = false
+        val url = "http://l2d.local/app/l2d/index.html?m=" + Uri.encode(modelUrl)
         Log.i(TAG, "load $url")
         web.loadUrl(url)
         if (sleeping) setSleeping(true)
@@ -168,6 +167,52 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
 
     override fun release() {
         runCatching { web.stopLoading(); web.loadUrl("about:blank"); web.destroy() }
+    }
+
+    private fun loadFallback() {
+        val url = "file:///android_asset/l2d/index.html?m=" + Uri.encode(modelUrl)
+        Log.i(TAG, "fallback $url")
+        runCatching { web.loadUrl(url) }
+    }
+
+    private fun mimeOf(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
+        "html" -> "text/html"
+        "js" -> "application/javascript"
+        "css" -> "text/css"
+        "json" -> "application/json"
+        "png" -> "image/png"
+        "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
+        "wav" -> "audio/wav"
+        "mp3" -> "audio/mpeg"
+        else -> "application/octet-stream"
+    }
+
+    private fun resp(mime: String, len: Long, open: () -> java.io.InputStream): WebResourceResponse? = try {
+        WebResourceResponse(mime, null, open()).apply {
+            setResponseHeaders(
+                mutableMapOf(
+                    "Access-Control-Allow-Origin" to "*",
+                    "Cache-Control" to "no-cache",
+                    // 不给长度时，部分 WebView 会把图片当成 0 字节，贴图就全黑了
+                    "Content-Length" to (if (len > 0) len.toString() else ""),
+                ).filterValues { it.isNotEmpty() },
+            )
+        }
+    } catch (t: Throwable) { Log.w(TAG, "serve failed: ${t.message}"); null }
+
+    private fun serveAsset(path: String): WebResourceResponse? {
+        val name = path.substringAfterLast('/')
+        val len = runCatching { context.assets.openFd(path).use { it.length } }.getOrDefault(-1L)
+        return resp(mimeOf(name), len) { context.assets.open(path) }
+    }
+
+    private fun serveModel(path: String): WebResourceResponse? {
+        val segs = path.trim('/').split('/')
+        if (segs.size < 2) return null
+        val f = java.io.File(java.io.File(context.filesDir, "l2d/" + segs.first()), segs.drop(1).joinToString("/"))
+        if (!f.isFile) { Log.w(TAG, "miss ${f.absolutePath}"); return null }
+        return resp(mimeOf(f.name), f.length()) { f.inputStream() }
     }
 
     private fun js(code: String): Boolean = runCatching { web.evaluateJavascript(code, null); true }.getOrDefault(false)
