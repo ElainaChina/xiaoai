@@ -50,6 +50,9 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     private var paused = false
     private var roaming = false
 
+    /** 下一帧的绝对时刻（uptimeMillis）。按帧率累加，不靠每次延迟累加，避免误差滚雪球。 */
+    private var nextAt = 0L
+
     private var lastAction = ""
     private var touchCount = 0
     private var touchAt = 0L
@@ -172,7 +175,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
                 clip = c; current = name; index = 0; playing = true; onceMode = false; onEnd = null
                 handler.removeCallbacks(tick); handler.removeCallbacks(oneShotEnd)
                 show()
-                if (c.frames.size > 1) handler.postDelayed(tick, c.stepMs)
+                if (c.frames.size > 1) tickFrom(c) else handler.postDelayed(oneShotEnd, c.ms.toLong().coerceAtLeast(300))
             } else idle()
         } else {
             idle()
@@ -329,8 +332,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
         onEnd = after
         handler.removeCallbacks(tick); handler.removeCallbacks(oneShotEnd)
         show()
-        if (c.frames.size > 1) handler.postDelayed(tick, c.stepMs)
-        else handler.postDelayed(oneShotEnd, c.ms.toLong().coerceAtLeast(300))
+        if (c.frames.size > 1) tickFrom(c) else handler.postDelayed(oneShotEnd, c.ms.toLong().coerceAtLeast(300))
     }
 
     /** 忙的时候一直播工作循环，直到 setBusy(false)。 */
@@ -347,7 +349,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
         clip = c; current = pick; index = 0; playing = true; onceMode = c.frames.size <= 1; onEnd = null
         handler.removeCallbacks(tick); handler.removeCallbacks(oneShotEnd)
         show()
-        if (c.frames.size > 1) handler.postDelayed(tick, c.stepMs)
+        if (c.frames.size > 1) tickFrom(c) else handler.postDelayed(oneShotEnd, c.ms.toLong().coerceAtLeast(300))
     }
 
     private fun sleepLoop() {
@@ -360,7 +362,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
         clip = c; current = name; index = 0; playing = true; onceMode = false; onEnd = null
         handler.removeCallbacks(tick); handler.removeCallbacks(oneShotEnd)
         show()
-        if (c.frames.size > 1) handler.postDelayed(tick, c.stepMs)
+        if (c.frames.size > 1) tickFrom(c) else handler.postDelayed(oneShotEnd, c.ms.toLong().coerceAtLeast(300))
     }
 
     private fun finish() {
@@ -380,7 +382,7 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
         clip = c; current = name; index = 0; playing = true; onceMode = false; onEnd = { idle() }
         handler.removeCallbacks(tick); handler.removeCallbacks(oneShotEnd)
         show()
-        if (c.frames.size > 1) handler.postDelayed(tick, c.stepMs)
+        if (c.frames.size > 1) tickFrom(c) else handler.postDelayed(oneShotEnd, c.ms.toLong().coerceAtLeast(300))
     }
 
     /** 回待机：呼吸，并安排下一次掷骰。 */
@@ -440,6 +442,13 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
     /** 单帧片段的收尾定时器；换动作时要能取消，否则会把新动作顶掉。 */
     private val oneShotEnd = Runnable { finish() }
 
+    /** 从当前这一帧开始排下一帧：以绝对时刻为准，慢一点也不会越滚越慢。 */
+    private fun tickFrom(c: PetClip) {
+        handler.removeCallbacks(tick)
+        nextAt = android.os.SystemClock.uptimeMillis() + c.stepMs
+        handler.postAtTime(tick, nextAt)
+    }
+
     private val tick = object : Runnable {
         override fun run() {
             val c = clip ?: return
@@ -447,15 +456,23 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
             if (index + 1 < c.frames.size) {
                 index++
                 show()
-                handler.postDelayed(this, c.stepMs)
+                advance(c)
             } else if (c.loop && !onceMode) {
                 index = 0
                 show()
-                handler.postDelayed(this, c.stepMs)
+                advance(c)
             } else {
                 finish()
             }
         }
+    }
+
+    /** 排下一帧；万一主线程被别的活卡住，不要把欠下的帧一口气补播出来。 */
+    private fun advance(c: PetClip) {
+        nextAt += c.stepMs
+        val now = android.os.SystemClock.uptimeMillis()
+        if (nextAt < now - c.stepMs) nextAt = now + c.stepMs
+        handler.postAtTime(tick, nextAt)
     }
 
     private fun show() {
@@ -464,6 +481,14 @@ class PetPlayer(context: Context, private val store: PetStore) : FrameLayout(con
         val bmp: Bitmap? = store.frame(p, name)
         // 读不到这一帧就保持上一帧，绝不把整个桌宠藏掉（藏了就点不到了）
         if (bmp != null) image.setImageBitmap(bmp)
+        // 顺手把下一帧解好（后台线程），主线程下一拍直接命中缓存
+        val next = clip?.frames?.getOrNull(index + 1)
+        if (next != null) {
+            val key = "${p.id}/$next"
+            if (!store.cached(key)) {
+                Thread { store.frame(p, next) }.apply { isDaemon = true; priority = Thread.MIN_PRIORITY }.start()
+            }
+        }
     }
 
     companion object {

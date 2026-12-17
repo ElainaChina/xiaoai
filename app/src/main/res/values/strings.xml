@@ -2808,4 +2808,33 @@
     <string name="pet_more">其它设置</string>
     <string name="pet_roam_on">闲逛</string>
     <string name="pet_roam_sub">没人管的时候自己在屏幕上飘一段</string>
+
+    <!-- 第 6 包：桌宠设置页重做（预览舞台 + 四段控制台） -->
+    <string name="pet_stage_hint">预览就是桌面上的样子</string>
+    <string name="pet_try">试演</string>
+    <string name="pet_try_idle">待机</string>
+    <string name="pet_try_head">摸头</string>
+    <string name="pet_try_sleep">睡觉</string>
+    <string name="pet_try_happy">开心</string>
+    <string name="pet_try_sad">难过</string>
+    <string name="pet_tab_look">形象</string>
+    <string name="pet_tab_view">外观</string>
+    <string name="pet_tab_act">行为</string>
+    <string name="pet_tab_adv">高级</string>
+    <string name="pet_add">新增形象</string>
+    <string name="pet_more_pets">更多形象</string>
+    <string name="pet_more_pets_sub">完整动作包按需下载，装完能用摸头、闲逛、工作状态全套</string>
+    <string name="pet_market_loading">正在读取形象包列表…</string>
+    <string name="pet_market_empty">还没有可下载的形象包</string>
+    <string name="pet_market_fail">读不到形象包列表（检查网络）</string>
+    <string name="pet_download">下载</string>
+    <string name="pet_downloading">下载中…</string>
+    <string name="pet_downloaded">已装上：%1$s</string>
+    <string name="pet_gesture_tip">单击只跟它玩，双击打开菜单。点它头上是摸头。</string>
+    <string name="pet_base_note">内置的只有基础动作（呼吸、点一下、睡觉），体积小；完整动作包在「更多形象」里下。</string>
+    <string name="pet_clear_cache">清空帧缓存</string>
+    <string name="pet_clear_cache_sub">换形象后画面没刷新时可以点这个</string>
+    <string name="pet_cleared">已清空</string>
+    <string name="pet_uninstall">卸载这个形象</string>
+    <string name="pet_peek_sub">贴边时只露半个身子，省地方</string>
 </resources>

@@ -29,7 +29,7 @@ import org.json.JSONObject
  * 兼容 v1（`states` + `fps`）：自动折成 idle/busy/done 三个循环片段。
  */
 data class PetClip(
-    /** 整段播放时长（毫秒）。 */
+    /** 整段播放时长（毫秒）。老包按它推间隔；format 4 起以 [fps] 为准。 */
     val ms: Int,
     val frames: List<String>,
     val loop: Boolean = false,
@@ -40,9 +40,16 @@ data class PetClip(
     val mode: String = "",
     /** 段（v3）：single / start / loop / end。空 = 单段。 */
     val phase: String = "",
+    /** 素材真实帧率（v4）。0 = 老包，按 ms/帧数 推。 */
+    val fps: Int = 0,
 ) {
-    /** 每帧间隔，夹在 55–400ms：太平滑没意义，太慢像卡住。 */
-    val stepMs: Long get() = (ms.toLong() / frames.size.coerceAtLeast(1)).coerceIn(55L, 400L)
+    /**
+     * 每帧间隔。有 fps 就按真实帧率放（24fps = 41.7ms），上下夹 20–250ms；
+     * 老包没有 fps，才退回 ms/帧数，且上限压到 250ms——以前夹到 400ms 会让整段变慢放。
+     */
+    val stepMs: Long
+        get() = if (fps > 0) (1000L / fps.coerceIn(4, 48)).coerceIn(20L, 250L)
+        else (ms.toLong() / frames.size.coerceAtLeast(1)).coerceIn(33L, 250L)
 }
 
 data class PetPack(
@@ -137,6 +144,7 @@ data class PetPack(
                         type = c.optString("type").trim().lowercase(),
                         mode = c.optString("mode").trim().lowercase(),
                         phase = c.optString("phase").trim().lowercase(),
+                        fps = c.optInt("fps", 0).let { if (it in 4..48) it else 0 },
                     )
                 }
             }

@@ -20,7 +20,7 @@ class PetStore(context: Context) {
     private val prefs = ctx.getSharedPreferences("xiaoai_pet", Context.MODE_PRIVATE)
 
     // 一帧 225×248 解码后约 220 KB；16 MB 够装一整段动画，切段时不至于每帧都重新解磁盘
-    private val cache = object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+    private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -41,11 +41,6 @@ class PetStore(context: Context) {
     var sleeping: Boolean
         get() = prefs.getBoolean("sleeping", false)
         set(v) = prefs.edit().putBoolean("sleeping", v).apply()
-
-    /** 物理手感：甩抛、撞边反弹、落地挤压。 */
-    var physicsOn: Boolean
-        get() = prefs.getBoolean("physics", true)
-        set(v) = prefs.edit().putBoolean("physics", v).apply()
 
     /** 闲逛：没人管的时候自己在屏幕上飘来飘去。 */
     var roamOn: Boolean
@@ -162,6 +157,12 @@ class PetStore(context: Context) {
         if (activeId == id) activeId = ""
         return true
     }
+
+    /** 这一帧解过没有（播放器用来决定要不要提前解下一帧）。 */
+    fun cached(key: String): Boolean = cache.get(key) != null
+
+    /** 换形象后画面没刷新时用：把解好的帧全丢掉。 */
+    fun clearCache() = cache.evictAll()
 
     /** 读一帧（带内存缓存）。 */
     fun frame(pack: PetPack, name: String): Bitmap? {

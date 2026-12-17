@@ -2805,4 +2805,32 @@
     <string name="pet_more">More</string>
     <string name="pet_roam_on">Wander</string>
     <string name="pet_roam_sub">Drift around the screen when nobody is watching</string>
+
+    <string name="pet_stage_hint">The preview is exactly what you get on screen</string>
+    <string name="pet_try">Try</string>
+    <string name="pet_try_idle">Idle</string>
+    <string name="pet_try_head">Pat</string>
+    <string name="pet_try_sleep">Sleep</string>
+    <string name="pet_try_happy">Happy</string>
+    <string name="pet_try_sad">Sad</string>
+    <string name="pet_tab_look">Look</string>
+    <string name="pet_tab_view">Appearance</string>
+    <string name="pet_tab_act">Behavior</string>
+    <string name="pet_tab_adv">Advanced</string>
+    <string name="pet_add">Add a pet</string>
+    <string name="pet_more_pets">More pets</string>
+    <string name="pet_more_pets_sub">Download the full animation pack: patting, roaming, working states</string>
+    <string name="pet_market_loading">Loading pet packs…</string>
+    <string name="pet_market_empty">No pet packs to download yet</string>
+    <string name="pet_market_fail">Could not load the list (check network)</string>
+    <string name="pet_download">Download</string>
+    <string name="pet_downloading">Downloading…</string>
+    <string name="pet_downloaded">Installed: %1$s</string>
+    <string name="pet_gesture_tip">Tap to play with it, double-tap to open the menu. Tap its head to pat.</string>
+    <string name="pet_base_note">The built-in pet only has basic moves (breathe, tap, sleep) to keep the APK small; the full pack is under “More pets”.</string>
+    <string name="pet_clear_cache">Clear frame cache</string>
+    <string name="pet_clear_cache_sub">Tap this if the pet still shows the old look</string>
+    <string name="pet_cleared">Cleared</string>
+    <string name="pet_uninstall">Remove this pet</string>
+    <string name="pet_peek_sub">Only half of it peeks in from the screen edge</string>
 </resources>
