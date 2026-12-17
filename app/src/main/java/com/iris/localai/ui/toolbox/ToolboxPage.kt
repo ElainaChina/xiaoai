@@ -192,7 +192,7 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
     var petOn by remember { mutableStateOf(pets.enabled) }
     var packs by remember { mutableStateOf(pets.list()) }
     var activePack by remember { mutableStateOf(pets.active()) }
-    var petSize by remember { mutableStateOf(pets.sizeDp.takeIf { it > 0 } ?: (pets.active()?.sizeDp ?: 112)) }
+    var petSize by remember { mutableStateOf((pets.sizeDp.takeIf { it > 0 } ?: (pets.active()?.sizeDp ?: 112)).coerceIn(56, 140)) }
     var petError by remember { mutableStateOf<String?>(null) }
     var whisperOn by remember { mutableStateOf(pets.whisperOn) }
     var sleeping by remember { mutableStateOf(pets.sleeping) }
@@ -231,7 +231,7 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
 
     Spacer(Modifier.height(IrisDimens.space4))
 
-    // ---- 总开关：桌宠就是悬浮球本身，开它就等于开悬浮窗
+    // ---- 总开关：桌宠 / 悬浮球是同一个悬浮窗，开它就是把它放到屏幕上
     SettingsGroup {
         SwitchRow(I18n.s(R.string.v31_fl_set_on), running, subtitle = if (canDraw) null else I18n.s(R.string.v31_fl_perm), icon = IrisIcons.Spark) { on ->
             when {
@@ -240,17 +240,36 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
                 else -> FloatingService.start(ctx)
             }
         }
-        if (!running || petOn) {
-            Divider()
-            SwitchRow(I18n.s(R.string.pet_use), petOn, subtitle = I18n.s(R.string.pet_use_sub), icon = IrisIcons.Image) { on ->
-                pets.setEnabled(on); petOn = on
-                if (FloatingService.running.value) FloatingService.restart(ctx)
-            }
-        }
     }
+    Spacer(Modifier.height(IrisDimens.space12))
+
+    // ---- 两种形态：圆点还是桌宠。原来那个「用桌宠形象」开关就是它，挪上来当主切换
+    PetModeTabs(petOn) { want ->
+        pets.setEnabled(want); petOn = want
+        if (FloatingService.running.value) FloatingService.restart(ctx)
+    }
+    Spacer(Modifier.height(IrisDimens.space12))
 
     if (!petOn) {
-        GroupFootnote(I18n.s(R.string.pet_gesture_tip))
+        SettingsGroup {
+            SliderRow(I18n.s(R.string.v31_fl_set_size), st.floatSize.toFloat(), 40f..64f, "${st.floatSize} dp", steps = 5) { v ->
+                chat.updateSettings { it.copy(floatSize = v.toInt()) }
+            }
+        }
+        GroupFootnote(I18n.s(R.string.pet_ball_hint))
+        SectionTitle(I18n.s(R.string.v31_fl_set_menu))
+        SettingsGroup {
+            val names = mapOf(
+                com.iris.localai.floating.FloatingLogic.Mode.TRANSLATE to I18n.s(R.string.v31_fl_tr_screen),
+                com.iris.localai.floating.FloatingLogic.Mode.SCREEN to I18n.s(R.string.v30_fl_screen),
+                com.iris.localai.floating.FloatingLogic.Mode.ASK to I18n.s(R.string.v30_fl_ask),
+            )
+            com.iris.localai.floating.FloatingLogic.MENU.forEach { m ->
+                SwitchRow(names.getValue(m), m.name in st.floatItems) { on ->
+                    chat.updateSettings { it.copy(floatItems = if (on) it.floatItems + m.name else it.floatItems - m.name) }
+                }
+            }
+        }
         return
     }
 
@@ -262,17 +281,21 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
         action = tryAction,
         seq = trySeq,
     )
-    Spacer(Modifier.height(IrisDimens.space8))
+    Spacer(Modifier.height(IrisDimens.space12))
 
-    // ---- 动作试演：直接拿同一套播放器演一遍
+    // ---- 动作试演：只列这个形象真有的动作，免得按了跟待机一样（原来开心/难过就是空的）
+    val tryList = listOf(
+        "idle" to R.string.pet_try_idle,
+        "head" to R.string.pet_try_head,
+        "sleep" to R.string.pet_try_sleep,
+        "happy" to R.string.pet_try_happy,
+        "sad" to R.string.pet_try_sad,
+    ).filter { petHasAction(activePack, it.first) }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = IrisDimens.groupGutter),
         horizontalArrangement = Arrangement.spacedBy(IrisDimens.space8),
     ) {
-        listOf(
-            "idle" to R.string.pet_try_idle, "head" to R.string.pet_try_head, "sleep" to R.string.pet_try_sleep,
-            "happy" to R.string.pet_try_happy, "sad" to R.string.pet_try_sad,
-        ).forEach { (key, label) ->
+        tryList.forEach { (key, label) ->
             val on = tryAction == key
             Box(
                 Modifier.weight(1f).clip(IrisRadius.pillShape)
@@ -310,7 +333,7 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
 
         1 -> {
             SettingsGroup {
-                SliderRow(I18n.s(R.string.pet_size), petSize.toFloat(), 56f..200f, "$petSize dp", steps = 11) { v ->
+                SliderRow(I18n.s(R.string.pet_size), petSize.toFloat(), 56f..140f, "$petSize dp", steps = 12) { v ->
                     petSize = v.toInt(); pets.sizeDp = petSize
                     if (FloatingService.running.value) FloatingService.restart(ctx)
                 }
@@ -320,7 +343,7 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
                     chat.updateSettings { it.copy(floatPeek = on) }
                 }
             }
-            GroupFootnote(I18n.s(R.string.pet_stage_hint))
+            GroupFootnote(I18n.s(R.string.pet_size_note))
         }
 
         2 -> {
@@ -387,7 +410,49 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
     }
 }
 
-/** 预览舞台：一块柔和的底，桌宠站在中间，大小跟着滑杆实时变。 */
+/** 这个形象包到底有没有这个动作——没有就不摆那个按钮，免得按了跟待机一模一样。 */
+private fun petHasAction(pack: com.iris.localai.pet.PetPack?, key: String): Boolean {
+    if (pack == null) return false
+    return when (key) {
+        "idle" -> pack.idleClip != null
+        "head" -> pack.hasType("touch_head") || pack.pools.containsKey("clicks")
+        "sleep" -> pack.hasType("sleep") || pack.sleep.isNotEmpty()
+        "happy" -> pack.hasType("happy")
+        "sad" -> pack.hasType("sad")
+        else -> false
+    }
+}
+
+/** 形态切换：悬浮球 / 桌宠。两个都是同一个悬浮窗，只是里面放的东西不一样。 */
+@Composable
+private fun PetModeTabs(onPet: Boolean, onPick: (Boolean) -> Unit) {
+    val c = Iris.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = IrisDimens.groupGutter)
+            .clip(IrisRadius.largeShape)
+            .background(c.surfaceVariant.copy(alpha = 0.55f))
+            .padding(4.dp),
+    ) {
+        listOf(false to R.string.pet_mode_ball, true to R.string.pet_mode_pet).forEach { (v, label) ->
+            val on = v == onPet
+            Box(
+                Modifier.weight(1f).clip(IrisRadius.pillShape)
+                    .background(if (on) c.surface else c.surface.copy(alpha = 0f))
+                    .clickable { onPick(v) }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    I18n.s(label),
+                    style = if (on) IrisType.label else IrisType.labelSmall,
+                    color = if (on) c.accent else c.textSecondary,
+                )
+            }
+        }
+    }
+}
+
+/** 预览舞台：柔光底 + 地面投影 + 左上角形象名。桌宠按真实大小站在中间，所见即所得。 */
 @Composable
 private fun PetStage(
     pack: com.iris.localai.pet.PetPack?,
@@ -397,41 +462,69 @@ private fun PetStage(
     seq: Int,
 ) {
     val c = Iris.colors
-    // 用数组当把手：不在组合期写 state，避免多余的重组
     val holder = remember { arrayOfNulls<com.iris.localai.pet.PetPlayer>(1) }
-    // 舞台高度固定，桌宠在里面按真实大小站好（太大的形象缩到舞台内，不撑破卡片）
-    val stageH = 208.dp
-    val shownDp = sizeDp.coerceIn(56, 176)
+    val den = androidx.compose.ui.platform.LocalDensity.current
+    val shownDp = sizeDp.coerceIn(56, 140)
     Box(
-        Modifier.fillMaxWidth().padding(horizontal = IrisDimens.groupGutter).height(stageH)
+        Modifier.fillMaxWidth().padding(horizontal = IrisDimens.groupGutter).height(212.dp)
             .clip(IrisRadius.largeShape)
             .background(
                 Brush.verticalGradient(
-                    listOf(c.surfaceVariant.copy(alpha = 0.55f), c.surface.copy(alpha = 0.85f)),
+                    listOf(c.surfaceVariant.copy(alpha = 0.75f), c.surface),
                 ),
             ),
         contentAlignment = Alignment.Center,
     ) {
+        // 背后的柔光，让形象不至于贴在灰底上
+        Box(
+            Modifier.size(180.dp).background(
+                Brush.radialGradient(
+                    listOf(c.accent.copy(alpha = 0.15f), c.accent.copy(alpha = 0f)),
+                    radius = with(den) { 90.dp.toPx() },
+                ),
+                androidx.compose.foundation.shape.CircleShape,
+            ),
+        )
         if (pack == null) {
             Text(I18n.s(R.string.pet_look), style = IrisType.caption, color = c.textTertiary)
         } else {
-            val density0 = androidx.compose.ui.platform.LocalDensity.current
+            // 地面投影：让人物有落地的感觉
+            Box(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 20.dp).size(width = 92.dp, height = 14.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.10f), androidx.compose.ui.graphics.Color.Transparent),
+                        ),
+                        androidx.compose.foundation.shape.CircleShape,
+                    ),
+            )
             androidx.compose.runtime.key(pack.id) {
                 AndroidView(
                     factory = { cc ->
                         com.iris.localai.pet.PetPlayer(cc, store).also { p ->
-                            p.bind(pack, with(density0) { shownDp.dp.toPx().toInt() })
+                            p.bind(pack, with(den) { shownDp.dp.toPx().toInt() })
                             holder[0] = p
                         }
                     },
                     modifier = Modifier.size(shownDp.dp),
                 )
             }
-            Text(
-                I18n.s(R.string.pet_stage_hint),
-                style = IrisType.caption, color = c.textTertiary,
-                modifier = Modifier.align(Alignment.BottomStart).padding(IrisDimens.space12),
-            )
+            // 左上角：形象名 + 「预览」小标签
+            Row(
+                Modifier.align(Alignment.TopStart).padding(IrisDimens.space12)
+                    .clip(IrisRadius.pillShape).background(c.surface.copy(alpha = 0.72f))
+                    .padding(horizontal = IrisDimens.space12, vertical = IrisDimens.space6),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(IrisDimens.space6),
+            ) {
+                Box(Modifier.size(6.dp).background(c.accent, androidx.compose.foundation.shape.CircleShape))
+                Text(pack.name, style = IrisType.labelSmall, color = c.textSecondary)
+            }
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(IrisDimens.space12)
+                    .clip(IrisRadius.pillShape).background(c.accent.copy(alpha = 0.10f))
+                    .padding(horizontal = IrisDimens.space8, vertical = IrisDimens.space4),
+            ) { Text(I18n.s(R.string.pet_preview_tag), style = IrisType.labelSmall, color = c.accent) }
         }
     }
     // 试演：同一个播放器，直接演
@@ -499,9 +592,10 @@ private fun PetLookTab(
                 p.name,
                 subtitle = (p.attribution().ifBlank { I18n.s(R.string.pet_no_author) } + " · " +
                     I18n.s(R.string.pet_frame_count, p.allFrames().size)),
+                subtitleMaxLines = 2,
                 onClick = { onPick(p) },
                 trailing = {
-                    if (p.id == activeId) Text(I18n.s(R.string.pet_current), style = IrisType.secondary, color = Iris.colors.accent)
+                    if (p.id == activeId) Text(I18n.s(R.string.pet_current), style = IrisType.labelSmall, color = Iris.colors.accent)
                 },
             )
         }
@@ -524,8 +618,9 @@ private fun PetLookTab(
     var entries by remember { mutableStateOf<List<PetMarket.Entry>?>(null) }
     var loading by remember { mutableStateOf(false) }
     var busyId by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableIntStateOf(0) }
     SectionTitle(I18n.s(R.string.pet_more_pets))
-    LaunchedEffect(Unit) {
+    LaunchedEffect(reload) {
         loading = true
         entries = runCatching {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { PetMarket.parse(PetMarket.fetchIndex()) }
@@ -535,7 +630,12 @@ private fun PetLookTab(
     SettingsGroup {
         when {
             loading -> SettingsRow(I18n.s(R.string.pet_market_loading), subtitle = null, onClick = {})
-            entries.isNullOrEmpty() -> SettingsRow(I18n.s(R.string.pet_market_empty), subtitle = I18n.s(R.string.pet_market_fail), onClick = {})
+            entries.isNullOrEmpty() -> SettingsRow(
+                I18n.s(R.string.pet_market_empty),
+                subtitle = I18n.s(R.string.pet_market_fail),
+                icon = IrisIcons.Globe,
+                onClick = { reload++ },
+            )
             else -> entries!!.forEachIndexed { i, e ->
                 if (i > 0) Divider()
                 val installed = packs.any { it.id == e.id }

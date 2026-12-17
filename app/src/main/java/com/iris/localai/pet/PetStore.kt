@@ -20,7 +20,7 @@ class PetStore(context: Context) {
     private val prefs = ctx.getSharedPreferences("xiaoai_pet", Context.MODE_PRIVATE)
 
     // 一帧 225×248 解码后约 220 KB；16 MB 够装一整段动画，切段时不至于每帧都重新解磁盘
-    private val cache = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
+    private val cache = object : LruCache<String, Bitmap>(32 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -54,8 +54,9 @@ class PetStore(context: Context) {
 
     /** 屏幕上的高度（dp）；0 = 用宠物包自带的值。 */
     var sizeDp: Int
-        get() = prefs.getInt("size", 0)
-        set(v) = prefs.edit().putInt("size", v).apply()
+        // 素材只有 288×324，超过 140 dp 就是硬放大发虚，读到越界值顺手夹回去
+        get() = prefs.getInt("size", 0).let { if (it > 140) 140 else it }
+        set(v) = prefs.edit().putInt("size", v.coerceIn(0, 140)).apply()
 
     fun list(): List<PetPack> {
         val out = ArrayList<PetPack>()
