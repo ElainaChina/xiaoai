@@ -46,7 +46,7 @@
       PIXI.live2d.Live2DModel.registerTicker(PIXI.Ticker);
       app = new PIXI.Application({
         backgroundAlpha: 0,
-        antialias: true,
+        antialias: false,
         autoStart: true,
         resizeTo: window,
         resolution: Math.min(window.devicePixelRatio || 1, 2),
@@ -61,10 +61,18 @@
       fit();
       // 贴图是黑块的最大嫌疑：模型能画说明网格没问题，颜色全靠这几张图
       try {
-        var bad = 0, tot = 0;
-        (model.textures || []).forEach(function (tx) { tot++; if (!tx || !tx.valid) bad++; });
-        if (bad > 0) console.log('L2DWARN 贴图没加载成功 ' + bad + '/' + tot + '，模型会变成黑影');
-        else console.log('L2DMODEL 贴图 ' + tot + ' 张都正常');
+        var good = 0, tot = 0, size = '';
+        (model.textures || []).forEach(function (tx) {
+          tot++;
+          if (tx && tx.valid) {
+            good++;
+            if (!size && tx.baseTexture) size = (tx.baseTexture.realWidth || 0) + 'x' + (tx.baseTexture.realHeight || 0);
+          }
+        });
+        var gl = 'WebGL?';
+        try { gl = (app.renderer.context.webGLVersion === 2) ? 'WebGL2' : 'WebGL1'; } catch (_) {}
+        console.log('L2DSTAT 贴图 ' + good + '/' + tot + ' 有效' + (size ? ' · ' + size : '') + ' · ' + gl);
+        if (good < tot) console.log('L2DWARN 贴图没加载成功 ' + (tot - good) + '/' + tot + '，模型会变成黑影');
       } catch (_) {}
       window.addEventListener('resize', function () { try { app.renderer.resize(window.innerWidth, window.innerHeight); } catch (_) {} fit(); });
       document.title = 'OK';

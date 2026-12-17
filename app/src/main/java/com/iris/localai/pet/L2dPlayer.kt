@@ -100,6 +100,7 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
             override fun onConsoleMessage(m: ConsoleMessage): Boolean {
                 val text = m.message()
                 Log.i(TAG, "js: $text")
+                if (text.startsWith("L2DSTAT")) { L2dDebug.line = text.removePrefix("L2DSTAT").trim() }
                 if (text.startsWith("L2DWARN")) {
                     post { android.widget.Toast.makeText(context, text.removePrefix("L2DWARN").trim(), android.widget.Toast.LENGTH_LONG).show() }
                 }

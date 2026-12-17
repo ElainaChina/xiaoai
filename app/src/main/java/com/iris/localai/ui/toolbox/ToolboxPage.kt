@@ -342,6 +342,14 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
             l2dModels = l2dList,
             l2dActiveId = l2dActive?.id ?: "",
             onL2dPick = { m -> l2d.activeId = m.id; l2dActive = m; refresh() },
+            onL2dDelete = { m ->
+                l2d.remove(m.id)
+                l2dList = l2d.list()
+                if (l2dActive?.id == m.id) l2dActive = null
+                if (l2dList.isEmpty()) l2d.activeId = ""
+                if (FloatingService.running.value) FloatingService.restart(ctx)
+                android.widget.Toast.makeText(ctx, "已删除「" + m.name + "」", android.widget.Toast.LENGTH_SHORT).show()
+            },
             onL2dOff = { l2d.activeId = ""; l2dActive = null; refresh() },
             onL2dImport = { l2dPicker.launch("application/zip") },
             onPick = { p -> pets.activeId = p.id; refresh() },
@@ -626,6 +634,7 @@ private fun PetLookTab(
     l2dModels: List<com.iris.localai.pet.L2dModel>,
     l2dActiveId: String,
     onL2dPick: (com.iris.localai.pet.L2dModel) -> Unit,
+    onL2dDelete: (com.iris.localai.pet.L2dModel) -> Unit,
     onL2dOff: () -> Unit,
     onL2dImport: () -> Unit,
     onPick: (com.iris.localai.pet.PetPack) -> Unit,
@@ -636,6 +645,23 @@ private fun PetLookTab(
     store: com.iris.localai.pet.PetStore,
 ) {
     val scope = rememberCoroutineScope()
+    var l2dDel by remember { mutableStateOf<com.iris.localai.pet.L2dModel?>(null) }
+
+    l2dDel?.let { target ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { l2dDel = null },
+            title = { Text("删除「" + target.name + "」？") },
+            text = { Text("模型文件会从手机里删掉，之后想用要重新导入压缩包。") },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { onL2dDelete(target); l2dDel = null }) {
+                    Text("删除", color = Iris.colors.danger)
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { l2dDel = null }) { Text("取消") }
+            },
+        )
+    }
 
     // ---- Live2D 模型（.moc3 + json + 贴图），和下面的帧包只能有一个生效
     SectionTitle("Live2D 模型")
@@ -647,7 +673,18 @@ private fun PetLookTab(
                 subtitle = "Live2D · " + m.dir.name,
                 onClick = { onL2dPick(m) },
                 trailing = {
-                    if (m.id == l2dActiveId) Text(I18n.s(R.string.pet_current), style = IrisType.labelSmall, color = Iris.colors.accent)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(IrisDimens.space12),
+                    ) {
+                        if (m.id == l2dActiveId) Text("使用中", style = IrisType.labelSmall, color = Iris.colors.accent)
+                        Text(
+                            "删除",
+                            style = IrisType.labelSmall,
+                            color = Iris.colors.danger,
+                            modifier = Modifier.clickable { l2dDel = m },
+                        )
+                    }
                 },
             )
         }
@@ -664,6 +701,8 @@ private fun PetLookTab(
         )
     }
     GroupFootnote("模型只存在手机本地，不会上传；用官方 Live2D 运行时播放，个人使用免费。")
+    val diag = com.iris.localai.pet.L2dDebug.line
+    if (diag.isNotBlank()) GroupFootnote("舞台自检：" + diag)
 
     SettingsGroup {
         packs.forEachIndexed { i, p ->
