@@ -9,6 +9,7 @@ import android.view.Gravity
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.WebSettings
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -70,6 +71,34 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
         web.overScrollMode = OVER_SCROLL_NEVER
         web.isClickable = false
         web.webViewClient = object : WebViewClient() {
+            // 模型不走 file://（安卓新版 WebView 对 file 的 XHR 卡得很死），改成假域名：
+            // 页面里请求 http://l2d.local/<模型id>/<相对路径>，这里直接把私有目录里的字节喂回去。
+            override fun shouldInterceptRequest(v: WebView?, req: android.webkit.WebResourceRequest?): WebResourceResponse? {
+                val u = req?.url ?: return null
+                if (u.host != "l2d.local") return null
+                val segs = u.path?.trim('/')?.split('/') ?: return null
+                if (segs.size < 2) return null
+                val id = segs.first()
+                val rel = segs.drop(1).joinToString("/")
+                val f = java.io.File(java.io.File(context.filesDir, "l2d/$id"), rel)
+                if (!f.isFile) return null
+                val mime = when (f.name.substringAfterLast('.', "").lowercase()) {
+                    "json" -> "application/json"
+                    "png" -> "image/png"
+                    "jpg", "jpeg" -> "image/jpeg"
+                    "webp" -> "image/webp"
+                    "moc3", "mtn" -> "application/octet-stream"
+                    "wav" -> "audio/wav"
+                    "mp3" -> "audio/mpeg"
+                    else -> "application/octet-stream"
+                }
+                return try {
+                    WebResourceResponse(mime, "UTF-8", f.inputStream()).apply {
+                        setResponseHeaders(mutableMapOf("Access-Control-Allow-Origin" to "*", "Cache-Control" to "no-store"))
+                    }
+                } catch (t: Throwable) { Log.w(TAG, "serve ${f.name} failed: ${t.message}"); null }
+            }
+
             override fun onReceivedError(v: WebView?, r: android.webkit.WebResourceRequest?, e: android.webkit.WebResourceError?) {
                 Log.w(TAG, "web error ${e?.description}")
             }
@@ -89,7 +118,8 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
     fun bind(m: L2dModel, sizePx: Int) {
         model = m
         layoutParams?.let { it.width = sizePx; it.height = sizePx }
-        val url = "file:///android_asset/l2d/index.html?m=" + Uri.encode(m.entry.absolutePath)
+        val rel = runCatching { m.entry.relativeTo(m.dir).path.replace('\\', '/') }.getOrDefault(m.entry.name)
+        val url = "file:///android_asset/l2d/index.html?m=" + Uri.encode("http://l2d.local/${m.id}/$rel")
         Log.i(TAG, "load $url")
         web.loadUrl(url)
         if (sleeping) setSleeping(true)

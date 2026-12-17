@@ -27,7 +27,12 @@
   function fit() {
     if (!model || !app) return;
     var w = app.screen.width, h = app.screen.height;
-    var mw = model.width || 1, mh = model.height || 1;
+    var im = model.internalModel || {};
+    var mw = im.width || model.width || 0, mh = im.height || model.height || 0;
+    if (!mw || !mh) {
+      var b = null; try { b = model.getLocalBounds(); } catch (_) {}
+      mw = (b && b.width) || 1; mh = (b && b.height) || 1;
+    }
     // 高优先：撑满高度；太宽就按宽度收
     var s = Math.min(h / mh * 0.98, w / mw * 0.98);
     if (!isFinite(s) || s <= 0) s = 1;
