@@ -287,6 +287,7 @@ private fun PetSection(chat: ChatViewModel, running: Boolean) {
     // ---- 预览舞台：两种形态共用这一块。现在是球就画球，是桌宠就画桌宠，所见即所得
     PetStage(
         pack = activePack,
+        l2d = l2dActive,
         sizeDp = petSize,
         ballSizeDp = st.floatSize,
         asPet = petOn,
@@ -485,6 +486,7 @@ private fun PetModeTabs(onPet: Boolean, onPick: (Boolean) -> Unit) {
 @Composable
 private fun PetStage(
     pack: com.iris.localai.pet.PetPack?,
+    l2d: com.iris.localai.pet.L2dModel?,
     sizeDp: Int,
     ballSizeDp: Int,
     asPet: Boolean,
@@ -493,7 +495,8 @@ private fun PetStage(
     seq: Int,
 ) {
     val c = Iris.colors
-    val holder = remember { arrayOfNulls<com.iris.localai.pet.PetPlayer>(1) }
+    val holder = remember { arrayOfNulls<com.iris.localai.pet.PetFace>(1) }
+    val persona = l2d?.name ?: pack?.name
     val den = androidx.compose.ui.platform.LocalDensity.current
     val shownDp = sizeDp.coerceIn(56, 140)
     Box(
@@ -524,7 +527,7 @@ private fun PetStage(
                     androidx.compose.foundation.shape.CircleShape,
                 ),
             )
-        } else if (pack == null) {
+        } else if (pack == null && l2d == null) {
             Text(I18n.s(R.string.pet_look), style = IrisType.caption, color = c.textTertiary)
         } else {
             // 地面投影：让人物有落地的感觉
@@ -537,13 +540,17 @@ private fun PetStage(
                         androidx.compose.foundation.shape.CircleShape,
                     ),
             )
-            androidx.compose.runtime.key(pack.id) {
+            androidx.compose.runtime.key(l2d?.id ?: pack?.id) {
                 AndroidView(
                     factory = { cc ->
-                        com.iris.localai.pet.PetPlayer(cc, store).also { p ->
-                            p.bind(pack, with(den) { shownDp.dp.toPx().toInt() })
-                            holder[0] = p
+                        val px = with(den) { shownDp.dp.toPx().toInt() }
+                        val p: com.iris.localai.pet.PetFace = if (l2d != null) {
+                            com.iris.localai.pet.L2dPlayer(cc).also { it.bind(l2d, px) }
+                        } else {
+                            com.iris.localai.pet.PetPlayer(cc, store).also { it.bind(pack!!, px) }
                         }
+                        holder[0] = p
+                        p as android.view.View
                     },
                     modifier = Modifier.size(shownDp.dp),
                 )
@@ -557,7 +564,7 @@ private fun PetStage(
                 horizontalArrangement = Arrangement.spacedBy(IrisDimens.space6),
             ) {
                 Box(Modifier.size(6.dp).background(c.accent, androidx.compose.foundation.shape.CircleShape))
-                Text(if (asPet) pack.name else I18n.s(R.string.pet_mode_ball), style = IrisType.labelSmall, color = c.textSecondary)
+                Text(if (asPet) (persona ?: "") else I18n.s(R.string.pet_mode_ball), style = IrisType.labelSmall, color = c.textSecondary)
             }
             Box(
                 Modifier.align(Alignment.TopEnd).padding(IrisDimens.space12)
@@ -567,7 +574,7 @@ private fun PetStage(
         }
     }
     // 试演：同一个播放器，直接演
-    LaunchedEffect(seq, pack?.id) {
+    LaunchedEffect(seq, pack?.id, l2d?.id) {
         val p = holder[0] ?: return@LaunchedEffect
         when (action) {
             "head" -> { p.setSleeping(false); p.stroke() }
@@ -577,7 +584,7 @@ private fun PetStage(
             else -> p.setSleeping(false)
         }
     }
-    DisposableEffect(pack?.id) {
+    DisposableEffect(pack?.id, l2d?.id) {
         onDispose {
             holder[0]?.release()
             holder[0] = null
@@ -637,7 +644,7 @@ private fun PetLookTab(
             if (i > 0) Divider()
             SettingsRow(
                 m.name,
-                subtitle = "Live2D · ${'$'}{m.dir.name}",
+                subtitle = "Live2D · " + m.dir.name,
                 onClick = { onL2dPick(m) },
                 trailing = {
                     if (m.id == l2dActiveId) Text(I18n.s(R.string.pet_current), style = IrisType.labelSmall, color = Iris.colors.accent)

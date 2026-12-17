@@ -53,8 +53,6 @@
         powerPreference: 'high-performance',
       });
       document.body.appendChild(app.view);
-      app.renderer.background.color = 0x000000;
-      app.renderer.background.alpha = 0;
     } catch (e) { fail(e); return; }
 
     PIXI.live2d.Live2DModel.from(modelUrl, { autoInteract: false }).then(function (m) {
@@ -105,7 +103,8 @@
     tap: function () {
       if (!model) return;
       try {
-        var defs = (model.internalModel.motionManager && model.internalModel.motionManager.definitions) || {};
+        var mm = model.internalModel.motionManager || {};
+        var defs = mm.definitions || mm.groups || {};
         var groups = Object.keys(defs).filter(function (g) { return !/^idle$/i.test(g) && defs[g] && defs[g].length; });
         if (groups.length) {
           var g = groups[Math.floor(Math.random() * groups.length)];
