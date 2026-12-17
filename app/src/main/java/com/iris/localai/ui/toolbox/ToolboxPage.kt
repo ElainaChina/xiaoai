@@ -665,6 +665,8 @@ private fun PetLookTab(
 
     // ---- Live2D 模型（.moc3 + json + 贴图），和下面的帧包只能有一个生效
     SectionTitle("Live2D 模型")
+    val diag = com.iris.localai.pet.L2dDebug.line
+    if (diag.isNotBlank()) GroupFootnote("舞台自检：" + diag)
     SettingsGroup {
         l2dModels.forEachIndexed { i, m ->
             if (i > 0) Divider()
@@ -701,8 +703,6 @@ private fun PetLookTab(
         )
     }
     GroupFootnote("模型只存在手机本地，不会上传；用官方 Live2D 运行时播放，个人使用免费。")
-    val diag = com.iris.localai.pet.L2dDebug.line
-    if (diag.isNotBlank()) GroupFootnote("舞台自检：" + diag)
 
     SettingsGroup {
         packs.forEachIndexed { i, p ->

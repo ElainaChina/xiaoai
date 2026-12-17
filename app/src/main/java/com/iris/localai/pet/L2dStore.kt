@@ -1,6 +1,8 @@
 package com.iris.localai.pet
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import org.json.JSONObject
 import java.io.File
 import java.io.InputStream
@@ -143,6 +145,11 @@ class L2dStore(context: Context) {
         File(finalDir, "meta.json").writeText(
             JSONObject().put("name", displayName(rawName)).put("entry", entryInFinal.relativeTo(finalDir).path).toString()
         )
+        // 贴图瘦身：有的模型用 4096×4096 的贴图，一张就是 64MB 显存，五张直接超出
+        // WebView 的纹理预算——表现就是「形状对、颜色全黑」。桌宠最大也就 200dp，
+        // 缩到 1024 肉眼无差，显存降到 1/16。
+        runCatching { shrinkTextures(finalDir, entryInFinal) }
+
         val model = L2dModel(id, displayName(rawName), finalDir, entryInFinal)
         val gone = missing(model)
         val hard = gone.filter { it.endsWith(".moc3", true) || it.endsWith(".png", true) || it.endsWith(".jpg", true) || it.endsWith(".jpeg", true) || it.endsWith(".webp", true) }
@@ -156,6 +163,34 @@ class L2dStore(context: Context) {
             )
         }
         model
+    }
+
+    /** 把超过 [MAX_TEXTURE] 像素的贴图等比缩小、原地覆盖（名字不变，json 不用改）。 */
+    private fun shrinkTextures(dir: File, entry: File) {
+        val json = runCatching { JSONObject(entry.readText()) }.getOrNull() ?: return
+        val arr = json.optJSONObject("FileReferences")?.optJSONArray("Textures") ?: return
+        val base = entry.parentFile ?: return
+        for (i in 0 until arr.length()) {
+            val rel = arr.optString(i).replace('\\', '/')
+            if (rel.isBlank()) continue
+            val f = File(base, rel)
+            if (!f.isFile) continue
+            val bound = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(f.absolutePath, bound)
+            val max = maxOf(bound.outWidth, bound.outHeight)
+            if (max <= MAX_TEXTURE) continue
+            var sample = 1
+            while (max / sample > MAX_TEXTURE) sample *= 2
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            val bmp = BitmapFactory.decodeFile(f.absolutePath, opts) ?: continue
+            runCatching {
+                f.outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            }
+            bmp.recycle()
+        }
     }
 
     /** 第一遍：找出层级最浅的那个 `.model3.json`，返回它在 zip 里的路径。 */
@@ -201,5 +236,10 @@ class L2dStore(context: Context) {
         val base = raw.substringBeforeLast('.').lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-')
         val h = Integer.toHexString(raw.hashCode())
         return (base.ifBlank { "l2d" }.take(20)) + "-" + h.takeLast(4)
+    }
+
+    companion object {
+        /** 贴图长边上限：再大只会吃显存，桌宠根本用不到。 */
+        private const val MAX_TEXTURE = 1024
     }
 }

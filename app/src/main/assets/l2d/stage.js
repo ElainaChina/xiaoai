@@ -43,6 +43,11 @@
 
   function boot() {
     try {
+      // mipmap 在部分安卓 WebView 上会把贴图搞成不完整纹理（一整片黑），桌宠尺寸用不上它
+      try {
+        if (PIXI.MIPMAP_MODES) PIXI.settings.MIPMAP_TEXTURES = PIXI.MIPMAP_MODES.OFF;
+        else if (PIXI.MIPMAP_MODES === undefined && PIXI.settings) PIXI.settings.MIPMAP_TEXTURES = 0;
+      } catch (_) {}
       PIXI.live2d.Live2DModel.registerTicker(PIXI.Ticker);
       app = new PIXI.Application({
         backgroundAlpha: 0,
