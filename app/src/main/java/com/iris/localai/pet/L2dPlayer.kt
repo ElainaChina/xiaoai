@@ -97,9 +97,9 @@ class L2dPlayer(context: Context) : FrameLayout(context), PetFace {
 
     override val isSleeping: Boolean get() = sleeping
 
-    override fun stroke() = js("window.pet&&window.pet.tap()")
+    override fun stroke() { js("window.pet&&window.pet.tap()") }
 
-    override fun tapped() = js("window.pet&&window.pet.tap()")
+    override fun tapped() { js("window.pet&&window.pet.tap()") }
 
     override fun setSleeping(on: Boolean) {
         sleeping = on

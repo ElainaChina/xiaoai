@@ -452,6 +452,7 @@ class FloatingService : Service() {
             elevation = dp(6f).toFloat()
             alpha = 0f; scaleX = 0.4f; scaleY = 0.4f
             contentDescription = "小艾"
+            }
         }
         val sw = resources.displayMetrics.widthPixels
         bubbleLp = WindowManager.LayoutParams(
