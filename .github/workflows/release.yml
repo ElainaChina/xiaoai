@@ -33,7 +33,7 @@ jobs:
       - name: Cache third-party deps
         # llama.cpp 源码 / MNN 预编译包 / sherpa AAR / QNN 头文件，全部由 fetch-deps.sh
         # 按固定 commit 拉取，内容随脚本里的 pin 变化才失效。
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             third_party
@@ -42,7 +42,7 @@ jobs:
           restore-keys: ${{ runner.os }}-deps-
 
       - name: Cache gradle
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.gradle/caches
@@ -53,7 +53,7 @@ jobs:
       - name: Restore zopfli cache
         # shrink_apk.py 按内容哈希缓存压缩结果：.so 这类条目每次构建内容相同，
         # 命中后重压步骤从几分钟掉到几十秒，体积和全量 zopfli 一致。
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.cache/zkit
           key: zkit-${{ github.run_id }}
@@ -130,7 +130,7 @@ jobs:
 
       - name: Save zopfli cache
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.cache/zkit
           key: zkit-${{ github.run_id }}
